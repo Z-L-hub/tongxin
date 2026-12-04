@@ -1186,13 +1186,13 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:1px">
                 <div class="setting-copy">
                   <span class="setting-name">他的信件内回复条数</span>
-                  <span class="setting-desc">1~60 条之间，可自由选择</span>
+                  <span class="setting-desc">每次随机回复 1~n 条，n 可自由设置，不限上限</span>
                 </div>
-                <span class="count-badge" id="letterCountBadge">3 条</span>
+                <span class="count-badge" id="letterCountBadge">1~3 条</span>
               </div>
               <div class="count-control">
                 <input type="range" id="letterCountRange" min="1" max="60" step="1" value="3" aria-label="他的信件内回复条数">
-                <input class="number-input" id="letterCountNumber" type="number" min="1" max="60" step="1" value="3" aria-label="输入回复条数">
+                <input class="number-input" id="letterCountNumber" type="number" min="1" step="1" value="3" aria-label="输入最大回复条数">
               </div>
             </div>
           </div>
@@ -2076,7 +2076,7 @@ function hydrate(raw){
 
   safe.letterCfg={...base.letterCfg,...(src.letterCfg||{})};
   safe.letterCfg.delay=clamp(Number(safe.letterCfg.delay)||0,0,86400);
-  safe.letterCfg.count=clamp(Number(safe.letterCfg.count)||3,1,60);
+  safe.letterCfg.count=Math.max(1,Math.floor(Number(safe.letterCfg.count)||3));
   safe.letterCfg.proactive=!!safe.letterCfg.proactive;
   safe.letterCfg.proactiveEvery=clamp(Number(safe.letterCfg.proactiveEvery)||1800,300,86400);
   safe.letterCfg.nextProactiveAt=Number(safe.letterCfg.nextProactiveAt)||0;
@@ -2881,7 +2881,7 @@ function syncContentControls(){
   setSelectValue(ui.letterProactiveEvery,cfg.proactiveEvery,' 秒');
   ui.letterCountRange.value=String(cfg.count);
   ui.letterCountNumber.value=String(cfg.count);
-  ui.letterCountBadge.textContent=cfg.count+' 条';
+  ui.letterCountBadge.textContent='1~'+cfg.count+' 条';
   ui.presetCardsSwitch.setAttribute('aria-checked',state.cards.presetsEnabled?'true':'false');
   syncRangeFill(ui.letterCountRange);
   renderCardGroupChips();
@@ -3033,7 +3033,8 @@ function updateEnvelopeBadge(){
 }
 
 function buildLetterBody(count){
-  const total=clamp(Number(count)||1,1,60);
+  const max=Math.max(1,Math.floor(Number(count)||1));
+  const total=randomInt(1,max);
   const lines=[];
   let pool=shuffle(LETTER_LINES);
   for(let i=0;i<total;i++){
@@ -3727,7 +3728,7 @@ function sendLetter(){
   });
   cfg.pending.push({
     id:uid('lp'),due:now+Math.max(0,Number(cfg.delay)||0)*1000,
-    count:clamp(Number(cfg.count)||3,1,60),refTitle:title.slice(0,32)
+    count:Math.max(1,Math.floor(Number(cfg.count)||3)),refTitle:title.slice(0,32)
   });
   activeLetterTab='out';
   ui.letterComposeScreen.classList.remove('show');
@@ -4018,11 +4019,11 @@ function wireEvents(){
     scheduleSave();
   });
   const applyLetterCount=(value)=>{
-    const n=clamp(Math.round(Number(value)||1),1,60);
+    const n=Math.max(1,Math.round(Number(value)||1));
     state.letterCfg.count=n;
     ui.letterCountRange.value=String(n);
     ui.letterCountNumber.value=String(n);
-    ui.letterCountBadge.textContent=n+' 条';
+    ui.letterCountBadge.textContent='1~'+n+' 条';
     syncRangeFill(ui.letterCountRange);
     scheduleSave();
   };
