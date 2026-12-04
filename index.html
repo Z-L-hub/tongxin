@@ -1,0 +1,4323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>同心</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232b2b31'/%3E%3Cpath d='M32 47S17 38.2 17 28a8.5 8.5 0 0 1 15-5.2A8.5 8.5 0 0 1 47 28c0 10.2-15 19-15 19Z' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+:root{
+  --accent:#2b2b31;
+  --accent-rgb:43,43,49;
+  --accent-deep:#1c1c21;
+  --icon:#2b2b31;
+  --ink:#232327;
+  --ink-soft:#55555c;
+  --muted:#8a8a92;
+  --faint:#b0b0b7;
+  --line:#ececef;
+  --line-strong:#e1e1e6;
+  --paper:#ffffff;
+  --soft:#fafafa;
+  --soft-2:#f3f3f5;
+  --app-bg:#ffffff;
+  --font-main:12px;
+  --font-chat:12.5px;
+  --icon-stroke:1.7;
+  --nav-h:62px;
+  --radius:15px;
+  --shadow:0 12px 40px rgba(38,38,44,.08);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  color:var(--ink);
+  background:#f0f0f2;
+  font-size:var(--font-main);
+  line-height:1.6;
+  overflow:hidden;
+  color-scheme:light;
+  -webkit-text-size-adjust:100%;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;
+  background:
+    radial-gradient(720px 520px at 12% 8%,rgba(90,90,100,.06),transparent 70%),
+    radial-gradient(620px 520px at 88% 92%,rgba(120,120,130,.05),transparent 70%),
+    linear-gradient(145deg,#f4f4f6,#eaeaee 58%,#f2f2f4);
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;outline:none;touch-action:manipulation}
+button:focus{outline:none}
+button:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(var(--accent-rgb),.2)}
+input,textarea,select{outline:none}
+input:focus,textarea:focus,select:focus{outline:none}
+::selection{background:rgba(var(--accent-rgb),.2);color:var(--ink)}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#d8d8de;border-radius:20px}
+*{scrollbar-width:thin;scrollbar-color:#d8d8de transparent}
+[hidden]{display:none!important}
+.hide{display:none!important}
+input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.icon{
+  width:20px;height:20px;display:block;flex:none;
+  fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.icon-fill{fill:currentColor;stroke:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+#app{
+  position:relative;width:min(100%,920px);height:100vh;height:100dvh;
+  margin:0 auto;overflow:hidden;background:var(--app-bg);
+  display:flex;flex-direction:column;
+  box-shadow:0 30px 90px rgba(38,38,44,.12);
+}
+#app::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:var(--app-bg);
+}
+#pages{position:relative;z-index:1;flex:1;min-height:0;overflow:hidden}
+.page{
+  position:absolute;inset:0;display:none;overflow-y:auto;overflow-x:hidden;
+  background:transparent;
+}
+.page.active{display:block}
+.page-chat.active{display:flex;flex-direction:column;overflow:hidden;background:#fff}
+.page-scroll{overscroll-behavior:contain}
+.page-scroll-inner{width:100%;max-width:800px;margin:0 auto;padding:22px 18px 30px}
+
+/* 壁纸 */
+body[data-wallpaper="white"] #app::before{background:#fff}
+body[data-wallpaper="warm"] #app::before{
+  background:
+    radial-gradient(680px 480px at 0% 0%,rgba(198,158,105,.16),transparent 70%),
+    radial-gradient(600px 500px at 100% 12%,rgba(129,126,138,.12),transparent 70%),
+    linear-gradient(160deg,#fbf8f2,#f5efe6 55%,#faf7f1);
+}
+body[data-wallpaper="petal"] #app::before{
+  background-color:#f4f6fa;
+  background-image:
+    radial-gradient(ellipse 16px 9px at 12% 20%,rgba(96,125,165,.13) 0 60%,transparent 62%),
+    radial-gradient(ellipse 12px 7px at 34% 72%,rgba(110,120,145,.11) 0 60%,transparent 62%),
+    radial-gradient(ellipse 18px 10px at 78% 30%,rgba(102,132,170,.12) 0 60%,transparent 62%),
+    radial-gradient(ellipse 10px 6px at 62% 86%,rgba(118,126,150,.1) 0 60%,transparent 62%),
+    radial-gradient(ellipse 14px 8px at 91% 64%,rgba(110,134,168,.11) 0 60%,transparent 62%),
+    linear-gradient(150deg,#f7f9fc,#eef1f7);
+  background-size:auto, auto, auto, auto, auto, auto;
+}
+body[data-wallpaper="paper"] #app::before{
+  background-color:#faf8f3;
+  background-image:
+    repeating-linear-gradient(0deg,rgba(118,110,96,.045) 0 1px,transparent 1px 26px),
+    repeating-linear-gradient(90deg,rgba(118,110,96,.028) 0 1px,transparent 1px 26px),
+    radial-gradient(600px 500px at 100% 0%,rgba(var(--accent-rgb),.08),transparent 75%),
+    linear-gradient(150deg,#fbfaf6,#f4f0e8);
+}
+body[data-wallpaper="dusk"] #app::before{
+  background:
+    radial-gradient(600px 440px at 10% 0%,rgba(92,108,160,.15),transparent 70%),
+    radial-gradient(580px 520px at 92% 22%,rgba(87,122,151,.12),transparent 70%),
+    linear-gradient(155deg,#eff1f8,#e7eaf2 50%,#f2f3f8);
+}
+body[data-wallpaper="custom"] #app::before{
+  background-image:linear-gradient(180deg,rgba(255,255,255,.78),rgba(250,250,252,.86)),var(--custom-wallpaper);
+  background-size:cover;background-position:center;
+}
+
+/* 底部导航 */
+.tabbar{
+  position:relative;z-index:60;flex:0 0 auto;
+  display:grid;grid-template-columns:repeat(3,1fr);
+  height:calc(var(--nav-h) + env(safe-area-inset-bottom));
+  padding:5px 38px env(safe-area-inset-bottom);
+  background:rgba(255,255,255,.92);
+  border-top:1px solid var(--line);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.tab{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;min-width:0;color:var(--muted);border-radius:11px;
+  transition:color .18s ease,background .18s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.tab:hover{color:var(--ink-soft)}
+.tab.active{color:var(--icon)}
+.tab.active::after{
+  content:"";position:absolute;bottom:1px;width:14px;height:2px;border-radius:2px;
+  background:var(--accent);opacity:.85;
+}
+.tab-icon{
+  width:32px;height:28px;display:grid;place-items:center;border-radius:9px;
+  transition:background .18s ease,color .18s ease;
+}
+.tab.active .tab-icon{background:rgba(var(--accent-rgb),.09)}
+.tab-icon .icon{width:19px;height:19px}
+.tab-label{font-size:9.5px;line-height:1.2;letter-spacing:.04em}
+.tab.active .tab-label{font-weight:600}
+
+@media (min-width:760px){
+  #app{height:calc(100dvh - 34px);margin:17px auto;border-radius:24px;border:1px solid rgba(255,255,255,.55)}
+  .tabbar{height:66px;padding-bottom:0}
+  #app{--nav-h:66px}
+}
+@media (max-width:380px){
+  .page-scroll-inner{padding-left:13px;padding-right:13px}
+}
+
+/* 聊天 */
+.chat-inner{
+  width:100%;max-width:760px;height:100%;margin:0 auto;
+  display:flex;flex-direction:column;min-height:0;position:relative;
+  background:#fff;
+}
+.chat-header{
+  flex:none;display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px 11px;min-height:66px;
+  border-bottom:1px solid var(--line);
+  background:rgba(255,255,255,.9);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  position:relative;z-index:7;
+}
+.chat-person{display:flex;align-items:center;gap:10px;min-width:0}
+.person-copy{min-width:0}
+.person-line{display:flex;align-items:center;gap:7px;min-width:0}
+.person-line h1{
+  margin:0;font-size:calc(var(--font-chat) + 1px);font-weight:650;
+  letter-spacing:.015em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.brand-chip{
+  flex:none;font-size:8px;line-height:1;color:var(--accent);
+  background:rgba(var(--accent-rgb),.09);border:1px solid rgba(var(--accent-rgb),.12);
+  border-radius:5px;padding:3px 4px;letter-spacing:.06em;
+}
+.presence{
+  display:flex;align-items:center;gap:5px;margin:4px 0 0;color:var(--muted);
+  font-size:9.5px;line-height:1.2;min-width:0;max-width:100%;
+}
+.presence>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.presence-dot{
+  width:5px;height:5px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 0 3px rgba(var(--accent-rgb),.1);
+}
+.header-actions{display:flex;align-items:center;gap:4px;flex:none}
+.icon-btn{
+  display:grid;place-items:center;width:34px;height:34px;border-radius:10px;
+  color:var(--icon);transition:background .16s ease,color .16s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.icon-btn:hover{background:rgba(var(--accent-rgb),.075);color:var(--accent)}
+.icon-btn:active{background:rgba(var(--accent-rgb),.12)}
+.icon-btn .icon{width:19px;height:19px}
+
+.avatar{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:36px;height:36px;border-radius:50%;flex:none;overflow:hidden;
+  color:#fff;background:linear-gradient(145deg,var(--accent),var(--accent-deep));
+  font-size:11px;font-weight:650;letter-spacing:.01em;user-select:none;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.24);
+}
+.avatar.mj{color:#4d4d55;background:linear-gradient(145deg,#f4f4f6,#e6e6eb)}
+.avatar.self{color:#fff;background:linear-gradient(145deg,var(--accent),var(--accent-deep))}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar.sm{width:29px;height:29px;font-size:9.5px}
+.avatar.lg{width:50px;height:50px;font-size:14px}
+#chatAvatarWrap .avatar{width:38px;height:38px;font-size:11.5px}
+
+.chat-stream{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:19px 17px 20px;
+  background:#fff;
+  scroll-behavior:smooth;
+}
+body[data-chatbg="cream"] .page-chat,body[data-chatbg="cream"] .chat-inner,body[data-chatbg="cream"] .chat-stream{background:#fbf7f1}
+body[data-chatbg="cream"] .chat-header{background:rgba(251,247,241,.9)}
+body[data-chatbg="cream"] .composer-wrap{background:rgba(251,247,241,.94)}
+body[data-chatbg="blush"] .page-chat,body[data-chatbg="blush"] .chat-inner,body[data-chatbg="blush"] .chat-stream{background:#f5f7fa}
+body[data-chatbg="blush"] .chat-header{background:rgba(245,247,250,.9)}
+body[data-chatbg="blush"] .composer-wrap{background:rgba(245,247,250,.94)}
+body[data-chatbg="dot"] .page-chat,body[data-chatbg="dot"] .chat-inner,body[data-chatbg="dot"] .chat-stream{
+  background-color:#fff;
+  background-image:radial-gradient(circle,rgba(96,112,142,.14) 1px,transparent 1.2px);
+  background-size:17px 17px;
+}
+body[data-chatbg="dot"] .chat-header{background:rgba(255,255,255,.88)}
+body[data-chatbg="dot"] .composer-wrap{background:rgba(255,255,255,.93)}
+body[data-chatbg="custom"] .page-chat,body[data-chatbg="custom"] .chat-inner,body[data-chatbg="custom"] .chat-stream{
+  background-color:#fff;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,255,255,.88)),var(--custom-chat);
+  background-size:cover;background-position:center;background-attachment:local;
+}
+body[data-chatbg="custom"] .chat-header{background:rgba(255,255,255,.78)}
+body[data-chatbg="custom"] .composer-wrap{background:rgba(255,255,255,.85)}
+.chat-empty{
+  min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;color:var(--muted);text-align:center;padding:40px 20px;
+}
+.chat-empty .icon{width:31px;height:31px;color:var(--accent);opacity:.62}
+.chat-empty p{margin:0;font-size:11.5px;letter-spacing:.03em}
+.date-sep{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  margin:8px 0 17px;color:var(--faint);font-size:9px;letter-spacing:.08em;
+}
+.date-sep::before,.date-sep::after{content:"";width:26px;height:1px;background:var(--line)}
+.msg-row{
+  display:flex;align-items:flex-start;gap:8px;margin:0 0 15px;
+  animation:msgIn .22s ease both;
+}
+.msg-row.me{flex-direction:row-reverse}
+.msg-row .avatar{margin-top:1px}
+.msg-body{display:flex;flex-direction:column;align-items:flex-start;max-width:min(74%,560px);min-width:0}
+.msg-row.me .msg-body{align-items:flex-end}
+.msg-row:last-child{margin-bottom:3px}
+.bubble{
+  position:relative;max-width:100%;padding:8px 11px;border-radius:13px 13px 13px 4px;
+  background:#f4f4f6;color:var(--ink);font-size:var(--font-chat);line-height:1.62;
+  word-break:break-word;white-space:pre-wrap;
+  box-shadow:0 1px 0 rgba(30,30,36,.03);
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.msg-row.me .bubble{
+  border-radius:13px 13px 4px 13px;color:#fff;
+  background:linear-gradient(145deg,var(--accent),var(--accent-deep));
+  box-shadow:0 4px 14px rgba(var(--accent-rgb),.16);
+}
+.bubble.sticker-bubble{background:transparent!important;box-shadow:none!important;padding:1px 0}
+.msg-sticker-emoji{display:block;font-size:43px;line-height:1.18;filter:drop-shadow(0 3px 5px rgba(30,30,36,.08))}
+.msg-sticker-img{
+  display:block;max-width:134px;max-height:134px;border-radius:11px;object-fit:cover;
+  box-shadow:0 3px 13px rgba(40,40,46,.08);background:#fafafa;
+}
+.msg-sticker-missing{font-size:11.5px;color:var(--muted);background:#f4f4f6;border-radius:9px;padding:7px 10px}
+.quote-block{
+  margin:0 0 6px;padding:5px 8px;border-left:2px solid rgba(var(--accent-rgb),.65);
+  border-radius:2px 6px 6px 2px;background:rgba(255,255,255,.58);
+  font-size:calc(var(--font-chat) - 1.5px);line-height:1.5;color:var(--ink-soft);
+  white-space:pre-wrap;word-break:break-word;
+}
+.msg-row.me .quote-block{
+  border-left-color:rgba(255,255,255,.72);background:rgba(255,255,255,.16);color:rgba(255,255,255,.92);
+}
+.quote-block b{display:block;font-size:9.5px;font-weight:600;opacity:.72;margin-bottom:2px}
+.msg-meta{
+  display:flex;align-items:center;gap:5px;margin:3px 3px 0;color:var(--faint);
+  font-size:8.5px;line-height:1.2;letter-spacing:.025em;
+}
+.msg-row.me .msg-meta{justify-content:flex-end}
+.msg-meta .read-mark{color:var(--accent);opacity:.92}
+.typing-row .bubble{
+  display:flex;align-items:center;gap:4px;min-height:33px;padding:9px 13px;background:#f4f4f6;
+}
+.typing-dots{display:flex;align-items:center;gap:3px}
+.typing-dots i{
+  width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.38;
+  animation:typing 1.15s infinite ease-in-out;
+}
+.typing-dots i:nth-child(2){animation-delay:.16s}
+.typing-dots i:nth-child(3){animation-delay:.32s}
+@keyframes typing{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-3px);opacity:.9}}
+@keyframes msgIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.msg-row.pulse .bubble{animation:pulse 1.2s ease}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}35%{box-shadow:0 0 0 5px rgba(var(--accent-rgb),.12)}}
+
+.composer-wrap{
+  flex:none;padding:9px 11px calc(9px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);
+  background:rgba(255,255,255,.94);
+  position:relative;z-index:8;
+}
+.quote-preview{
+  display:flex;align-items:center;gap:7px;margin:0 3px 7px;padding:5px 7px;
+  border-radius:8px;background:var(--soft);border:1px solid var(--line);
+}
+.quote-line{width:2px;height:25px;border-radius:2px;background:var(--accent);flex:none}
+.quote-copy{min-width:0;flex:1}
+.quote-copy span{display:block;color:var(--accent);font-size:8.5px;line-height:1.2;margin-bottom:1px}
+.quote-copy p{margin:0;font-size:10px;line-height:1.35;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.composer{
+  display:flex;align-items:flex-end;gap:3px;min-height:46px;padding:4px 5px;
+  border:1px solid var(--line-strong);border-radius:12px;background:#fff;
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+.composer:focus-within{border-color:rgba(var(--accent-rgb),.46);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.065)}
+.composer textarea{
+  flex:1;min-width:0;min-height:34px;max-height:116px;resize:none;border:0;background:transparent;
+  padding:7px 3px 6px;font-size:var(--font-chat);line-height:1.55;color:var(--ink);
+}
+.composer textarea::placeholder{color:#b0b0b7}
+.letter-btn{position:relative;flex:none;margin-bottom:1px}
+.mail-badge{
+  position:absolute;top:1px;right:1px;min-width:14px;height:14px;padding:0 4px;
+  border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:8px;line-height:1;font-weight:650;color:#fff;background:var(--accent);
+  border:1.5px solid #fff;box-sizing:content-box;
+}
+.mini-icon{
+  width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+  color:var(--icon);opacity:.78;flex:none;margin-bottom:3px;
+  transition:background .16s ease,color .16s ease,opacity .16s ease;
+}
+.mini-icon:hover{background:rgba(var(--accent-rgb),.07);color:var(--icon);opacity:1}
+.mini-icon .icon{width:17px;height:17px}
+.tool-icon{width:27px}
+.send-btn{
+  width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;
+  color:#fff;background:linear-gradient(145deg,var(--accent),var(--accent-deep));
+  box-shadow:0 5px 14px rgba(var(--accent-rgb),.24);
+  margin:0 0 1px 2px;transition:transform .14s ease,opacity .14s ease;
+}
+.send-btn:hover{transform:translateY(-1px)}
+.send-btn:active{transform:scale(.95)}
+.send-btn .icon{width:18px;height:18px;stroke-width:1.55;margin-left:-1px}
+.composer-hint{font-size:8.5px;color:var(--faint);text-align:center;margin:5px 0 0;letter-spacing:.03em}
+
+@media (max-width:430px){
+  .chat-header{padding-left:14px;padding-right:13px;min-height:61px}
+  .chat-stream{padding:16px 12px 17px}
+  .msg-body{max-width:78%}
+  .msg-row{gap:7px}
+  .msg-row .avatar{width:27px;height:27px;font-size:9px}
+  .composer-wrap{padding-left:8px;padding-right:8px}
+  .composer{gap:1px}
+  .tool-icon{width:25px}
+  .send-btn{width:34px;height:34px}
+}
+
+/* 内容 / 设置 */
+.page-head{padding:23px 4px 16px}
+.eyebrow{
+  display:flex;align-items:center;gap:6px;margin-bottom:7px;
+  color:var(--accent);font-size:9px;letter-spacing:.11em;font-weight:600;
+}
+.eyebrow::before{content:"";width:13px;height:1px;background:var(--accent);opacity:.65}
+.page-title{margin:0;font-size:calc(var(--font-main) + 5px);line-height:1.25;font-weight:650;letter-spacing:.01em}
+.page-sub{margin:6px 0 0;color:var(--muted);font-size:calc(var(--font-main) - 1.5px);line-height:1.65}
+.section-label{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:21px 3px 9px;color:var(--muted);font-size:9px;letter-spacing:.09em;
+}
+.section-label:first-of-type{margin-top:5px}
+.card{
+  position:relative;border-radius:var(--radius);
+  background:rgba(255,255,255,.94);
+  border:1px solid var(--line);
+  box-shadow:0 8px 28px rgba(40,40,46,.05);
+  padding:15px;margin-bottom:12px;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.card-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.card-icon{
+  width:29px;height:29px;border-radius:9px;display:grid;place-items:center;flex:none;
+  color:var(--icon);background:rgba(var(--accent-rgb),.075);
+}
+.card-icon .icon{width:16px;height:16px}
+.card-title-wrap{min-width:0;flex:1}
+.card-title{margin:0;font-size:calc(var(--font-main) + .5px);font-weight:650;line-height:1.3;letter-spacing:.01em}
+.card-desc{margin:2px 0 0;color:var(--muted);font-size:9px;line-height:1.45}
+.card-head .soft-btn,.card-head .switch{flex:none}
+.soft-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-height:28px;padding:5px 10px;border-radius:8px;
+  color:var(--accent);background:rgba(var(--accent-rgb),.08);
+  font-size:10px;font-weight:550;line-height:1.2;
+  transition:background .16s ease;
+}
+.soft-btn:hover{background:rgba(var(--accent-rgb),.13)}
+.soft-btn .icon{width:14px;height:14px}
+.quiet-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-height:27px;padding:4px 8px;border-radius:7px;color:var(--muted);
+  font-size:10px;line-height:1.2;background:transparent;border:1px solid var(--line);
+}
+.quiet-btn:hover{color:var(--accent);border-color:rgba(var(--accent-rgb),.27)}
+.hint{margin:9px 1px 0;color:var(--faint);font-size:8.5px;line-height:1.55}
+
+/* 表情包 */
+.sticker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px}
+.sticker-tile{
+  position:relative;aspect-ratio:1/1;min-width:0;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  background:#fafafa;border:1px solid #ececef;overflow:hidden;
+}
+.sticker-emoji{font-size:23px;line-height:1}
+.sticker-img{width:100%;height:100%;object-fit:cover;display:block}
+.sticker-del{
+  position:absolute;top:2px;right:2px;width:17px;height:17px;border-radius:50%;
+  display:grid;place-items:center;color:#fff;background:rgba(36,36,42,.58);
+  opacity:0;transition:opacity .15s ease;
+}
+.sticker-tile:hover .sticker-del,.sticker-del:focus-visible{opacity:1}
+.sticker-del .icon{width:10px;height:10px;stroke-width:2}
+.sticker-add{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  border:1px dashed rgba(var(--accent-rgb),.34);background:rgba(var(--accent-rgb),.03);
+  color:var(--accent);font-size:8.5px;
+}
+.sticker-add .icon{width:15px;height:15px}
+.sticker-add:hover{background:rgba(var(--accent-rgb),.07)}
+
+/* 通用设置行 */
+.setting-list{display:flex;flex-direction:column}
+.setting-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:38px;padding:7px 0;border-bottom:1px solid var(--line);
+}
+.setting-row:last-child{border-bottom:0;padding-bottom:0}
+.setting-row:first-child{padding-top:0}
+.setting-copy{min-width:0}
+.setting-name{display:block;font-size:10.5px;line-height:1.4;color:var(--ink)}
+.setting-desc{display:block;margin-top:1px;color:var(--faint);font-size:8.5px;line-height:1.45}
+.setting-control{flex:none;display:flex;align-items:center;gap:6px}
+.select,.text-input,.number-input{
+  height:29px;border:1px solid var(--line-strong);border-radius:7px;
+  background:#fff;color:var(--ink);font-size:10px;padding:4px 8px;
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+.select{
+  appearance:none;-webkit-appearance:none;padding-right:23px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 11px) 12px,calc(100% - 7px) 12px;
+  background-size:4px 4px,4px 4px;background-repeat:no-repeat;
+}
+.select:focus,.text-input:focus,.number-input:focus{border-color:rgba(var(--accent-rgb),.5);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.06)}
+.number-input{width:64px;text-align:center}
+.text-input{width:100%}
+.text-input::placeholder,.compose-paper textarea::placeholder{color:#b0b0b7}
+.switch{
+  position:relative;width:36px;height:20px;border-radius:20px;flex:none;
+  background:#e3e3e8;transition:background .18s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.switch::after{
+  content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px rgba(30,30,36,.16);transition:transform .18s ease;
+}
+.switch[aria-checked="true"]{background:var(--accent)}
+.switch[aria-checked="true"]::after{transform:translateX(16px)}
+.switch.small{width:32px;height:18px}
+.switch.small::after{width:14px;height:14px}
+.switch.small[aria-checked="true"]::after{transform:translateX(14px)}
+.segmented{display:inline-flex;padding:2px;border-radius:8px;background:#f2f2f5;gap:2px}
+.segmented button{
+  padding:4px 8px;border-radius:6px;color:var(--muted);font-size:9px;line-height:1.3;
+  transition:background .16s ease,color .16s ease,box-shadow .16s ease;
+}
+.segmented button.active{background:#fff;color:var(--accent);box-shadow:0 1px 4px rgba(30,30,36,.08)}
+.segmented button:hover{color:var(--ink-soft)}
+.range-row{display:flex;align-items:center;gap:9px;min-width:170px}
+.range-value{min-width:44px;text-align:right;color:var(--accent);font-size:10px;font-variant-numeric:tabular-nums}
+input[type="range"]{
+  --fill:35%;-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:10px;
+  background:linear-gradient(90deg,var(--accent) var(--fill),#e6e6ea var(--fill));
+  outline:none;margin:8px 0;
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+  background:var(--accent);border:2.5px solid #fff;box-shadow:0 1px 6px rgba(var(--accent-rgb),.36);
+  cursor:pointer;
+}
+input[type="range"]::-moz-range-thumb{
+  width:10px;height:10px;border-radius:50%;background:var(--accent);border:2.5px solid #fff;
+  box-shadow:0 1px 6px rgba(var(--accent-rgb),.36);cursor:pointer;
+}
+.conditional-row.hide{display:none}
+.count-control{display:flex;align-items:center;gap:7px;width:100%;margin-top:2px}
+.count-control input[type="range"]{flex:1}
+.count-badge{
+  min-width:42px;height:27px;padding:0 7px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+  color:var(--accent);background:rgba(var(--accent-rgb),.075);font-size:10px;font-variant-numeric:tabular-nums;
+}
+.inline-note{
+  margin:9px 0 0;padding:7px 9px;border-radius:8px;background:rgba(var(--accent-rgb),.045);
+  color:var(--muted);font-size:8.5px;line-height:1.55;
+}
+.notify-box{
+  display:flex;align-items:center;gap:8px;margin-top:9px;padding:8px 9px;
+  border-radius:8px;background:var(--soft);border:1px solid var(--line);
+}
+.notify-copy{flex:1;min-width:0}
+.notify-copy b{display:block;color:var(--ink-soft);font-size:9.5px;line-height:1.4;font-weight:600}
+.notify-copy span{display:block;margin-top:1px;color:var(--faint);font-size:8.5px;line-height:1.45}
+.notify-box .quiet-btn{flex:none;white-space:nowrap}
+.notify-box.is-on{border-color:rgba(var(--accent-rgb),.24);background:rgba(var(--accent-rgb),.035)}
+.notify-limit{margin:7px 1px 0;color:var(--faint);font-size:8.5px;line-height:1.5}
+.auto-module{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.auto-module .setting-row{border-bottom:0;padding-top:0;padding-bottom:0;min-height:0}
+.auto-module .notify-box{margin-top:8px}
+.switch[disabled]{opacity:.42;cursor:not-allowed}
+.mood-setting{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.mood-setting-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mood-setting-head .soft-btn{flex:none}
+.mood-preview{
+  display:flex;align-items:center;gap:6px;min-height:28px;margin-top:6px;padding:6px 9px;
+  border-radius:8px;background:var(--soft);border:1px solid var(--line);
+  color:var(--ink-soft);font-size:9.5px;line-height:1.45;
+}
+.mood-preview.empty{color:var(--faint)}
+.mood-preview.empty .presence-dot{opacity:.35}
+.mood-current{margin-bottom:13px}
+.mood-current-label{display:block;margin-bottom:5px;color:var(--faint);font-size:8.5px;letter-spacing:.06em}
+.mood-list{display:flex;flex-direction:column;gap:5px}
+.mood-row{
+  display:flex;align-items:center;gap:4px;padding:5px 6px;border-radius:8px;
+  background:#fafafa;border:1px solid #efeff2;
+}
+.mood-row.active{border-color:rgba(var(--accent-rgb),.42);background:rgba(var(--accent-rgb),.045)}
+.mood-row.editing{background:#fff;border-color:rgba(var(--accent-rgb),.32)}
+.mood-main{
+  flex:1;min-width:0;display:flex;align-items:center;gap:7px;text-align:left;
+  color:var(--ink-soft);font-size:9.5px;line-height:1.5;padding:2px 0;
+}
+.mood-main>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mood-check{
+  width:15px;height:15px;border-radius:50%;flex:none;display:grid;place-items:center;
+  border:1px solid var(--line-strong);background:#fff;color:transparent;
+}
+.mood-row.active .mood-check{color:#fff;background:var(--accent);border-color:var(--accent)}
+.mood-check .icon{width:9px;height:9px;stroke-width:2.4}
+.mood-icon-btn{
+  width:23px;height:23px;border-radius:6px;flex:none;display:grid;place-items:center;
+  color:var(--faint);
+}
+.mood-icon-btn:hover{color:var(--accent);background:rgba(var(--accent-rgb),.07)}
+.mood-icon-btn.danger:hover{color:#b4443c;background:#f4f1f0}
+.mood-icon-btn .icon{width:11px;height:11px}
+.mood-edit-input{flex:1;min-width:0;height:27px;font-size:9.5px}
+.mood-row.editing .soft-btn,.mood-row.editing .quiet-btn{flex:none;min-height:27px;font-size:9px}
+.mood-clear{
+  display:flex;align-items:center;justify-content:space-between;width:100%;
+  margin-top:8px;padding:7px 8px;border-radius:8px;border:1px solid var(--line);
+  background:#fff;color:var(--muted);font-size:9px;line-height:1.4;
+}
+.mood-clear.active{border-color:rgba(var(--accent-rgb),.38);background:rgba(var(--accent-rgb),.04);color:var(--accent)}
+.mood-clear-mark{font-size:8px;color:var(--accent)}
+.preset-row{
+  display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;
+  background:#fafafa;border:1px solid #eeeef1;
+}
+.preset-orb{
+  width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;
+  color:var(--accent);background:rgba(var(--accent-rgb),.08);font-size:11px;font-weight:650;
+}
+.preset-copy{min-width:0;flex:1}
+.preset-copy b{display:block;font-size:11px;font-weight:550;line-height:1.4}
+.preset-copy span{display:block;color:var(--faint);font-size:8.5px;line-height:1.4}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{
+  display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:7px;
+  border:1px solid var(--line);background:rgba(255,255,255,.7);
+  color:var(--ink-soft);font-size:9.5px;line-height:1.3;
+}
+.chip b{font-weight:600;color:var(--accent);font-size:8.5px}
+.chip.add{border-style:dashed;color:var(--accent);border-color:rgba(var(--accent-rgb),.25);background:rgba(var(--accent-rgb),.03)}
+.card-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.primary-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:36px;padding:8px 14px;border-radius:9px;color:#fff;
+  background:linear-gradient(145deg,var(--accent),var(--accent-deep));
+  font-size:11px;font-weight:550;line-height:1.2;
+  box-shadow:0 5px 15px rgba(var(--accent-rgb),.18);
+  transition:transform .15s ease,opacity .15s ease;
+}
+.primary-btn:hover{transform:translateY(-1px)}
+.primary-btn:active{transform:scale(.985)}
+.primary-btn:disabled{opacity:.45;transform:none;cursor:not-allowed}
+.primary-btn .icon{width:15px;height:15px}
+.primary-btn.wide{width:100%}
+.ghost-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:34px;padding:7px 12px;border-radius:9px;color:var(--ink-soft);
+  border:1px solid var(--line-strong);background:rgba(255,255,255,.62);
+  font-size:10.5px;line-height:1.2;transition:border-color .16s ease,color .16s ease,background .16s ease;
+}
+.ghost-btn:hover{color:var(--accent);border-color:rgba(var(--accent-rgb),.35);background:#fff}
+.ghost-btn .icon{width:14px;height:14px}
+.ghost-btn.danger{color:#b4443c;border-color:#eed6d1;background:#fafafa}
+.ghost-btn.danger:hover{color:#953831;border-color:#e3c2ba}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.settings-grid .ghost-btn{width:100%}
+
+/* 存储 */
+.storage-status{
+  display:flex;align-items:center;gap:7px;margin-bottom:11px;padding:8px 10px;
+  border-radius:9px;background:rgba(var(--accent-rgb),.045);color:var(--muted);font-size:9.5px;
+}
+.storage-status .icon{width:14px;height:14px;color:var(--accent)}
+.storage-stats{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 0 12px;
+}
+.stat-cell{padding:8px 4px;border-radius:9px;background:#fafafa;text-align:center;border:1px solid #eeeef1}
+.stat-cell b{display:block;color:var(--ink);font-size:13px;line-height:1.25;font-weight:600;font-variant-numeric:tabular-nums}
+.stat-cell span{display:block;color:var(--faint);font-size:8px;margin-top:1px}
+
+/* 个人 */
+.profile-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.profile-row:last-child{border-bottom:0;padding-bottom:0}
+.profile-meta{width:58px;flex:none;min-width:0}
+.profile-meta b{display:block;font-size:10px;font-weight:550;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-meta span{display:block;font-size:8px;color:var(--faint)}
+.profile-row .avatar{width:42px;height:42px;font-size:12px}
+.profile-field{flex:1;min-width:0}
+.profile-name{width:100%;height:29px;border:1px solid var(--line);border-radius:7px;background:#fafafa;padding:4px 9px;font-size:10.5px}
+.profile-name:focus{border-color:rgba(var(--accent-rgb),.42);background:#fff}
+.avatar-actions{display:flex;gap:3px;flex:none}
+.tiny-action{font-size:8.5px;color:var(--muted);padding:3px 5px;border-radius:5px}
+.tiny-action:hover{color:var(--accent);background:rgba(var(--accent-rgb),.06)}
+
+/* 美化 */
+.color-grid{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 4px}
+.color-dot{
+  width:23px;height:23px;border-radius:50%;position:relative;flex:none;
+  border:2px solid transparent;background-clip:content-box;padding:2px;
+  box-shadow:inset 0 0 0 1px rgba(36,36,42,.1);
+}
+.color-dot.active{border-color:var(--accent)}
+.color-dot::after{
+  content:"";position:absolute;inset:4px;border-radius:50%;
+  background:var(--dot-color);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);
+}
+.color-dot.active::before{
+  content:"";position:absolute;z-index:2;left:50%;top:50%;width:4px;height:4px;
+  border-radius:50%;background:var(--dot-mark,#fff);transform:translate(-50%,-50%);
+}
+.preview-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.preview-label{font-size:9px;color:var(--faint)}
+.mini-swatches{display:flex;gap:5px}
+.mini-swatch{width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);background:var(--sw)}
+.mini-swatch.active{box-shadow:0 0 0 1.5px var(--accent)}
+.wallpaper-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px}
+.wallpaper-option{
+  position:relative;min-width:0;padding:4px;border-radius:9px;border:1px solid var(--line);
+  background:#fff;text-align:left;transition:border-color .16s ease,box-shadow .16s ease;
+}
+.wallpaper-option.active{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 2px rgba(var(--accent-rgb),.08)}
+.wallpaper-thumb{
+  height:43px;border-radius:6px;background:#f4f4f6;background-size:cover;background-position:center;
+  border:1px solid rgba(255,255,255,.8);overflow:hidden;
+}
+.wallpaper-option span{display:block;padding:4px 2px 1px;color:var(--muted);font-size:8.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wallpaper-option.active span{color:var(--accent)}
+.wp-white{background:#fff;box-shadow:inset 0 0 0 1px #ececef}
+.wp-warm{background:radial-gradient(circle at 20% 15%,#e7c99c,transparent 57%),linear-gradient(145deg,#f8f1e6,#efe4d3)}
+.wp-petal{background:radial-gradient(ellipse 10px 6px at 30% 35%,rgba(96,125,165,.35) 0 60%,transparent 62%),radial-gradient(ellipse 8px 5px at 72% 68%,rgba(110,120,145,.3) 0 60%,transparent 62%),#f3f6fb}
+.wp-paper{background:repeating-linear-gradient(0deg,rgba(118,110,96,.12) 0 1px,transparent 1px 9px),#faf7f1}
+.wp-dusk{background:radial-gradient(circle at 80% 15%,#b9c3df,transparent 55%),linear-gradient(145deg,#eef1f8,#e5e9f2)}
+.wp-custom{position:relative;background:#f4f4f6;display:grid;place-items:center;color:var(--accent)}
+.wp-custom .icon{width:15px;height:15px}
+.font-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.font-row:last-child{border-bottom:0;padding-bottom:0}
+.font-copy{width:86px;flex:none}
+.font-copy b{display:block;font-size:10.5px;font-weight:550}
+.font-copy span{display:block;font-size:8.5px;color:var(--faint)}
+.font-slider{flex:1;display:flex;align-items:center;gap:7px}
+.font-slider input{flex:1}
+.font-size-badge{min-width:34px;text-align:right;color:var(--accent);font-size:9px;font-variant-numeric:tabular-nums}
+.about-line{margin:16px 0 2px;text-align:center;color:var(--faint);font-size:8px;letter-spacing:.08em}
+
+/* 浮层与信箱 */
+#overlayRoot{position:absolute;inset:0;z-index:200;pointer-events:none}
+.screen{
+  position:absolute;inset:0;z-index:210;pointer-events:auto;
+  display:none;flex-direction:column;background:#fff;
+  animation:screenIn .22s cubic-bezier(.2,.75,.2,1) both;
+}
+.screen.show{display:flex}
+.screen.sub-screen{z-index:230;background:#fff}
+.screen-head{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:13px 15px 11px;border-bottom:1px solid var(--line);
+  background:rgba(255,255,255,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.screen-title{min-width:0;flex:1;text-align:center}
+.screen-title .eyebrow{justify-content:center;margin-bottom:2px;font-size:8.5px}
+.screen-title h2{margin:0;font-size:calc(var(--font-main) + 1.5px);font-weight:650;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.screen-head .icon-btn{flex:none}
+.screen-head .head-spacer{width:34px;flex:none}
+@keyframes screenIn{from{opacity:.2;transform:translateX(10px)}to{opacity:1;transform:none}}
+
+.letter-screen{background:#fff}
+.letter-shell{width:100%;max-width:760px;height:100%;margin:0 auto;display:flex;flex-direction:column;min-height:0}
+.letter-tools{flex:none;padding:11px 15px 8px;background:rgba(255,255,255,.96)}
+.search-box{
+  display:flex;align-items:center;gap:7px;height:34px;padding:0 10px;
+  border-radius:9px;border:1px solid var(--line);background:#fff;
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+.search-box:focus-within{border-color:rgba(var(--accent-rgb),.4);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.055)}
+.search-box .icon{width:15px;height:15px;color:var(--muted);flex:none}
+.search-box input{
+  flex:1;min-width:0;border:0;background:transparent;height:100%;
+  font-size:11px;color:var(--ink);
+}
+.search-box input::placeholder{color:var(--faint)}
+.search-clear{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:var(--muted);flex:none}
+.search-clear:hover{background:var(--soft);color:var(--accent)}
+.search-clear .icon{width:11px;height:11px}
+.letter-tabs{display:flex;gap:17px;padding:12px 4px 0}
+.letter-tab{
+  position:relative;padding:3px 1px 7px;color:var(--muted);font-size:10px;line-height:1.2;
+}
+.letter-tab.active{color:var(--accent);font-weight:600}
+.letter-tab.active::after{
+  content:"";position:absolute;left:50%;bottom:0;width:15px;height:2px;border-radius:2px;
+  background:var(--accent);transform:translateX(-50%);
+}
+.letter-tab b{font-weight:500;font-size:8.5px;margin-left:2px;opacity:.75}
+.letter-list{flex:1;min-height:0;overflow-y:auto;padding:7px 15px 20px;overscroll-behavior:contain}
+.letter-date-label{font-size:9px;color:var(--faint);letter-spacing:.08em;margin:9px 2px 6px}
+.letter-item{
+  display:flex;align-items:flex-start;gap:9px;width:100%;text-align:left;
+  padding:11px 10px;margin-bottom:7px;border-radius:11px;
+  background:rgba(255,255,255,.9);border:1px solid var(--line);
+  transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+.letter-item:hover{background:#fff;border-color:rgba(var(--accent-rgb),.2);transform:translateY(-1px)}
+.letter-item.unread{background:#fafafa;border-color:rgba(var(--accent-rgb),.24)}
+.letter-item .avatar{width:33px;height:33px;font-size:10px}
+.letter-item-copy{flex:1;min-width:0}
+.letter-item-top{display:flex;align-items:baseline;gap:6px}
+.letter-item-top b{font-size:10.5px;font-weight:600;line-height:1.35;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.letter-item-top time{font-size:8.5px;color:var(--faint);flex:none}
+.letter-preview{
+  margin:3px 0 0;color:var(--muted);font-size:9px;line-height:1.5;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.letter-from-line{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:8.5px;color:var(--faint)}
+.unread-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);flex:none}
+.letter-footer{
+  flex:none;padding:9px 15px calc(11px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(255,255,255,0),#fff 24%);
+}
+.letter-empty{
+  min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;text-align:center;color:var(--muted);padding:30px 20px;
+}
+.letter-empty .letter-mark{
+  width:44px;height:34px;border-radius:8px;border:1px solid rgba(var(--accent-rgb),.25);
+  display:grid;place-items:center;color:var(--accent);background:rgba(var(--accent-rgb),.04);position:relative;
+}
+.letter-empty .letter-mark::before{
+  content:"";position:absolute;top:7px;left:7px;right:7px;height:1px;background:rgba(var(--accent-rgb),.3);
+}
+.letter-empty b{font-size:11.5px;font-weight:550;color:var(--ink-soft)}
+.letter-empty p{margin:0;color:var(--faint);font-size:9.5px;line-height:1.6}
+
+.letter-detail-wrap{flex:1;min-height:0;overflow-y:auto;padding:17px 15px 20px}
+.letter-paper{
+  position:relative;width:100%;max-width:620px;margin:0 auto;
+  padding:22px 21px 25px;border-radius:13px;
+  background:
+    linear-gradient(rgba(255,255,255,.96),rgba(255,255,255,.96)),
+    repeating-linear-gradient(0deg,rgba(60,60,70,.035) 0 1px,transparent 1px 27px);
+  border:1px solid #ececef;box-shadow:0 10px 30px rgba(40,40,46,.06);
+}
+.letter-paper::before{
+  content:"";position:absolute;top:11px;left:16px;right:16px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),.24),transparent);
+}
+.letter-kicker{display:flex;justify-content:space-between;gap:10px;color:var(--faint);font-size:8.5px;letter-spacing:.06em;margin-bottom:17px}
+.letter-paper h2{margin:0 0 6px;font-size:calc(var(--font-main) + 3px);line-height:1.5;font-weight:650;letter-spacing:.015em}
+.letter-sender{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:9.5px;margin-bottom:18px}
+.letter-sender .avatar{width:22px;height:22px;font-size:7px}
+.letter-text{
+  color:var(--ink-soft);font-size:calc(var(--font-main) - .3px);line-height:2.05;
+  white-space:pre-wrap;word-break:break-word;letter-spacing:.02em;
+}
+.letter-sign{margin-top:24px;text-align:right;color:var(--accent);font-size:10.5px;letter-spacing:.05em}
+.letter-sign span{display:block;font-size:8.5px;color:var(--faint);margin-top:3px;letter-spacing:.12em}
+
+.compose-wrap{flex:1;min-height:0;overflow-y:auto;padding:16px 15px 22px}
+.compose-paper{
+  width:100%;max-width:620px;margin:0 auto;padding:17px;border-radius:13px;
+  background:#ffffff;border:1px solid #ececef;box-shadow:0 8px 24px rgba(30,30,36,.05);
+  display:flex;flex-direction:column;gap:12px;
+}
+.compose-to{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.compose-to .avatar{width:30px;height:30px;font-size:9px}
+.compose-to span{color:var(--muted);font-size:10px}
+.compose-to b{font-size:11.5px;font-weight:600}
+.compose-field label{display:block;margin-bottom:5px;color:var(--faint);font-size:8.5px;letter-spacing:.06em}
+.compose-field input,.compose-field textarea{
+  width:100%;border:1px solid var(--line);border-radius:9px;background:#fafafa;
+  padding:8px 10px;font-size:10.5px;line-height:1.65;color:var(--ink);
+  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+.compose-field input{height:34px}
+.compose-field textarea{min-height:220px;resize:vertical}
+.compose-field input:focus,.compose-field textarea:focus{
+  border-color:rgba(var(--accent-rgb),.42);background:#fff;box-shadow:0 0 0 3px rgba(var(--accent-rgb),.05);
+}
+.compose-tip{margin:0;color:var(--faint);font-size:8px;line-height:1.6}
+
+/* 底部弹层 */
+.sheet-layer{position:absolute;inset:0;z-index:240;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+.sheet-layer.show{pointer-events:auto}
+.sheet-backdrop{
+  position:absolute;inset:0;background:rgba(30,30,36,.32);opacity:0;
+  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+  transition:opacity .2s ease;
+}
+.sheet-layer.show .sheet-backdrop{opacity:1}
+.sheet{
+  position:relative;z-index:1;width:100%;max-height:86%;display:flex;flex-direction:column;
+  background:#ffffff;border-radius:18px 18px 0 0;overflow:hidden;
+  box-shadow:0 -12px 40px rgba(30,30,36,.16);
+  transform:translateY(16px);opacity:.6;transition:transform .22s ease,opacity .2s ease;
+}
+.sheet-layer.show .sheet{transform:none;opacity:1}
+.sheet-head{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:14px 16px 10px;border-bottom:1px solid var(--line);
+}
+.sheet-title{min-width:0;flex:1}
+.sheet-title h3{margin:0;font-size:calc(var(--font-main) + .5px);line-height:1.3;font-weight:650}
+.sheet-title p{margin:2px 0 0;color:var(--faint);font-size:9px;line-height:1.4}
+.sheet-close{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:none;background:var(--soft)}
+.sheet-close:hover{color:var(--accent)}
+.sheet-close .icon{width:14px;height:14px}
+.sheet-body{flex:1;min-height:0;overflow-y:auto;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet-grabber{display:none;width:32px;height:3px;border-radius:3px;background:#e4e4e8;margin:7px auto 2px}
+.sheet .primary-btn.wide{margin-top:12px}
+
+/* 消息操作 */
+.message-actions .sheet-body{padding-top:12px}
+.action-preview{
+  margin:0 0 12px;padding:9px 10px;border-radius:9px;background:var(--soft);
+  color:var(--muted);font-size:9.5px;line-height:1.55;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  white-space:pre-wrap;word-break:break-word;
+}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.action-btn{
+  display:flex;align-items:center;gap:8px;min-height:43px;padding:9px 11px;border-radius:10px;
+  background:#fafafa;border:1px solid #eeeef1;color:var(--ink-soft);
+  font-size:10.5px;text-align:left;transition:background .16s ease,border-color .16s ease;
+}
+.action-btn .icon{width:16px;height:16px;color:var(--accent)}
+.action-btn:hover{background:#fff;border-color:rgba(var(--accent-rgb),.22)}
+.action-btn.danger{color:#b4443c}
+.action-btn.danger .icon{color:#b4443c}
+.action-btn.danger:hover{background:#fafafa;border-color:#eed6d1}
+
+/* 字卡选择 / 表情选择 */
+.picker-group{margin-bottom:14px}
+.picker-group:last-child{margin-bottom:4px}
+.picker-group h4{margin:0 0 7px;color:var(--muted);font-size:9px;font-weight:550;letter-spacing:.04em;display:flex;align-items:center;gap:6px}
+.picker-group h4 b{color:var(--faint);font-size:8px;font-weight:400}
+.card-picks{display:flex;flex-wrap:wrap;gap:6px}
+.card-pick{
+  text-align:left;padding:7px 9px;border-radius:8px;background:#fafafa;
+  border:1px solid #eeeef1;color:var(--ink-soft);font-size:10px;line-height:1.5;
+  transition:background .15s ease,border-color .15s ease;
+}
+.card-pick:hover{background:#fff;border-color:rgba(var(--accent-rgb),.26);color:var(--ink)}
+.picker-sticky-wrap{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.picker-sticker{
+  aspect-ratio:1/1;border-radius:10px;background:#fafafa;border:1px solid #eeeef1;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.picker-sticker:hover{border-color:rgba(var(--accent-rgb),.3);background:#fff}
+.picker-sticker .emoji{font-size:28px;line-height:1}
+.picker-sticker img{width:100%;height:100%;object-fit:cover}
+.empty-mini{padding:15px 5px;text-align:center;color:var(--faint);font-size:9px;line-height:1.6}
+.picker-tip{color:var(--faint);font-size:8.5px;line-height:1.6;margin:10px 0 0;text-align:center}
+
+/* 卡片管理 */
+.form-block{padding:11px;border-radius:10px;background:#fafafa;border:1px solid #eeeef1;margin-bottom:14px}
+.form-block h4{margin:0 0 8px;font-size:10.5px;font-weight:600;color:var(--ink-soft)}
+.form-inline{display:flex;gap:6px}
+.form-inline .text-input{flex:1;min-width:0;height:29px;font-size:10.5px}
+.form-inline .soft-btn{flex:none;height:29px}
+.form-block textarea{
+  width:100%;min-height:62px;border:1px solid var(--line);border-radius:8px;background:#fff;
+  padding:7px 8px;font-size:10.5px;line-height:1.6;resize:vertical;
+}
+.form-block .select{height:28px;font-size:10px;max-width:145px}
+.form-block .helper{margin:5px 0 0;color:var(--faint);font-size:8.5px;line-height:1.5}
+.manage-group{margin-bottom:15px}
+.manage-group-head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.manage-group-head b{font-size:10.5px;font-weight:600;color:var(--ink-soft)}
+.manage-group-head span{font-size:8.5px;color:var(--faint)}
+.manage-cards{display:flex;flex-direction:column;gap:5px}
+.manage-card{
+  display:flex;align-items:flex-start;gap:7px;padding:7px 8px;border-radius:7px;
+  background:#fafafa;border:1px solid #efeff2;font-size:9.5px;line-height:1.55;color:var(--ink-soft);
+}
+.manage-card span{flex:1;min-width:0}
+.manage-card button{width:19px;height:19px;display:grid;place-items:center;color:var(--faint);flex:none;border-radius:50%}
+.manage-card button:hover{color:#b4443c;background:#f2f2f5}
+.manage-card button .icon{width:11px;height:11px}
+.preset-card-list{display:flex;flex-direction:column;gap:1px;counter-reset:pc}
+.preset-card-list p{margin:0;padding:6px 2px;border-bottom:1px dashed #ececef;color:var(--ink-soft);font-size:9.5px;line-height:1.6}
+.preset-card-list p:last-child{border-bottom:0}
+.preset-card-list p::before{counter-increment:pc;content:counter(pc,decimal-leading-zero);color:var(--faint);font-size:8px;margin-right:7px}
+.group-add-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.group-tag{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:6px;
+  background:#fff;border:1px solid var(--line);font-size:9px;color:var(--muted);
+}
+.group-tag i{font-style:normal;color:var(--accent);font-size:8px}
+
+/* 搜索 */
+.search-screen{background:#fff}
+.search-screen .screen-head{padding-bottom:10px}
+.chat-search-input{
+  display:flex;align-items:center;gap:7px;height:33px;padding:0 10px;border-radius:9px;
+  background:#fff;border:1px solid var(--line);
+}
+.chat-search-input .icon{width:15px;height:15px;color:var(--muted);flex:none}
+.chat-search-input input{flex:1;min-width:0;border:0;background:transparent;font-size:11px;height:100%}
+.search-results{flex:1;min-height:0;overflow-y:auto;padding:11px 16px 20px}
+.search-count{margin:2px 1px 9px;color:var(--faint);font-size:9px}
+.search-result{
+  display:block;width:100%;text-align:left;padding:10px 11px;margin-bottom:7px;border-radius:10px;
+  background:#fff;border:1px solid var(--line);
+}
+.search-result:hover{border-color:rgba(var(--accent-rgb),.24)}
+.search-result-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+.search-result-top b{font-size:10px;color:var(--accent);font-weight:600}
+.search-result-top time{font-size:8.5px;color:var(--faint)}
+.search-result p,.search-result-preview{margin:0;color:var(--ink-soft);font-size:9.5px;line-height:1.6;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2px;padding:0 1px}
+
+/* 确认层 */
+.confirm-layer{position:absolute;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:22px;pointer-events:auto}
+.confirm-backdrop{position:absolute;inset:0;background:rgba(30,30,36,.34);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.confirm-box{
+  position:relative;width:min(100%,340px);padding:19px 18px 15px;border-radius:15px;
+  background:#ffffff;box-shadow:0 24px 70px rgba(30,30,36,.2);
+  animation:pop .18s ease both;
+}
+@keyframes pop{from{opacity:0;transform:scale(.97) translateY(4px)}to{opacity:1;transform:none}}
+.confirm-box h3{margin:0 0 6px;font-size:calc(var(--font-main) + 1px);font-weight:650;line-height:1.4}
+.confirm-box p{margin:0;color:var(--muted);font-size:9.5px;line-height:1.7;white-space:pre-wrap}
+.confirm-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:17px}
+.confirm-actions .ghost-btn,.confirm-actions .primary-btn{min-width:64px}
+.confirm-actions .danger-btn{background:linear-gradient(145deg,#b44a3f,#963a31);box-shadow:0 5px 14px rgba(150,58,49,.18)}
+
+/* 提示 */
+.toast{
+  position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));z-index:1000;
+  transform:translate(-50%,8px);opacity:0;pointer-events:none;
+  max-width:min(78vw,430px);padding:8px 13px;border-radius:9px;
+  color:#fff;background:rgba(38,38,44,.92);box-shadow:0 8px 25px rgba(38,38,44,.18);
+  font-size:10px;line-height:1.5;text-align:center;letter-spacing:.01em;
+  transition:opacity .2s ease,transform .2s ease;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.accent{background:rgba(var(--accent-rgb),.96)}
+
+@media (min-width:720px){
+  .sheet-layer{align-items:center;padding:24px}
+  .sheet{width:min(520px,100%);max-height:82%;border-radius:17px}
+  .sheet-grabber{display:block}
+  .letter-tools{padding-left:22px;padding-right:22px}
+  .letter-list{padding-left:22px;padding-right:22px}
+  .screen-head{padding-left:20px;padding-right:20px}
+  .letter-footer{padding-left:22px;padding-right:22px}
+  .toast{bottom:96px}
+}
+@media (max-width:400px){
+  .sticker-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .settings-grid{grid-template-columns:1fr}
+  .range-row{min-width:145px}
+  .wallpaper-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .action-grid{gap:6px}
+  .letter-item{padding:10px 8px}
+  .letter-list{padding-left:11px;padding-right:11px}
+  .letter-tools{padding-left:11px;padding-right:11px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body data-wallpaper="warm" data-chatbg="white">
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.4 11.4a7.7 7.7 0 0 1-7.7 7.7H8.3L4 22v-5.2a7.7 7.7 0 1 1 16.4-5.4Z"/><path d="M8.4 11.4h.01M12 11.4h.01M15.6 11.4h.01"/></symbol>
+  <symbol id="i-content" viewBox="0 0 24 24"><rect x="4" y="4" width="10" height="10" rx="2.4"/><path d="M10 20h7.6A2.4 2.4 0 0 0 20 17.6V10"/><path d="M7.2 9.2h3.6M9 7.4v3.6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M18.5 7H20M4 17h2M9.5 17H20"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="7.5" cy="17" r="2.3"/></symbol>
+  <symbol id="i-envelope" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.3"/><path d="m4.2 7.2 6.5 5.1a2.2 2.2 0 0 0 2.6 0l6.5-5.1"/><path d="m4.5 17 4.8-4.1M19.5 17l-4.8-4.1"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7"/><path d="M8.6 14.4a4.2 4.2 0 0 0 6.8 0M9 9.8h.01M15 9.8h.01"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="4" y="3.5" width="12.5" height="16" rx="2.2"/><path d="M8.3 7.5h4M8.3 11h5.8M8.3 14.5h3.3"/><path d="M18.2 7.2h.3A1.5 1.5 0 0 1 20 8.7v9.8a2 2 0 0 1-2 2H9.5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.2 13.8"/><path d="M21 3 14.1 21l-3.9-7.2L3 10Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6 7h5v5H6V7ZM13 7h5v5h-5V7Z"/><path d="M6 12c0 3 1 4 4 4M13 12c0 3 1 4 4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5h5v2M7 7l.8 12.2a2 2 0 0 0 2 1.8h4.4a2 2 0 0 0 2-1.8L17 7"/><path d="M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.4"/><circle cx="9" cy="9.5" r="1.5"/><path d="m5.5 17 5-5 3.3 3.3 2.2-2.2 2.5 2.5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7.5 11.5 12 16l4.5-4.5"/><path d="M4.5 16v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-storage" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/><path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.4-3.7 3.2-6 7-6s6.6 2.3 7 6"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.2a8.8 8.8 0 0 0 0 17.6h1.2a1.7 1.7 0 0 0 0-3.4 1.6 1.6 0 0 1 0-3.2h2.5a4.9 4.9 0 0 0 4.9-4.9C20.6 5.7 16.8 3.2 12 3.2Z"/><path d="M7.8 9h.01M10.8 6.8h.01M15.3 7.4h.01M17.8 10.7h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 .9-5 10.8-10.8a2.2 2.2 0 0 1 3.1 3.1L8 18.1 4 20Z"/><path d="m13.6 6.2 4.2 4.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.3L19 7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="18.5" cy="12" r="1.1"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.7 5.9a5 5 0 0 0-7.1 0L12 7.5l-1.6-1.6a5 5 0 1 0-7.1 7.1L12 21l8.7-8a5 5 0 0 0 0-7.1Z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5c.5 4.6 2.9 7 7.5 7.5-4.6.5-7 2.9-7.5 7.5-.5-4.6-2.9-7-7.5-7.5 4.6-.5 7-2.9 7.5-7.5Z"/><path d="M19 17.5c.2 1.6 1 2.4 2.6 2.6-1.6.2-2.4 1-2.6 2.6-.2-1.6-1-2.4-2.6-2.6 1.6-.2 2.4-1 2.6-2.6Z"/></symbol>
+</svg>
+<div id="app">
+  <div id="pages">
+    <section class="page page-chat active" id="page-chat" data-page="chat" aria-label="聊天">
+      <div class="chat-inner">
+        <header class="chat-header">
+          <div class="chat-person">
+            <span id="chatAvatarWrap"></span>
+            <div class="person-copy">
+              <div class="person-line">
+                <h1 id="chatName">mj</h1>
+                <span class="brand-chip">同心</span>
+              </div>
+              <p class="presence"><span class="presence-dot"></span><span id="chatPresenceText">在线</span></p>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button class="icon-btn" id="chatSettingsBtn" type="button" aria-label="设置">
+              <svg class="icon"><use href="#i-settings"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="chat-stream" id="chatStream" role="log" aria-live="polite"></div>
+        <div class="composer-wrap">
+          <div class="quote-preview" id="quotePreview" hidden>
+            <div class="quote-line"></div>
+            <div class="quote-copy"><span id="quoteLabel">引用</span><p id="quoteText"></p></div>
+            <button class="mini-icon" id="quoteClose" type="button" aria-label="取消引用"><svg class="icon"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="composer" id="composerBox">
+            <button class="icon-btn letter-btn" id="openLettersBtn" type="button" aria-label="信箱">
+              <svg class="icon"><use href="#i-envelope"/></svg>
+              <span class="mail-badge" id="mailBadge" hidden>0</span>
+            </button>
+            <textarea id="messageInput" rows="1" placeholder="写点什么…" aria-label="输入消息"></textarea>
+            <button class="mini-icon tool-icon" id="openStickersBtn" type="button" aria-label="表情包"><svg class="icon"><use href="#i-smile"/></svg></button>
+            <button class="send-btn" id="sendBtn" type="button" aria-label="发送">
+              <svg class="icon"><use href="#i-send"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="page page-scroll" id="page-content" data-page="content" aria-label="内容">
+      <div class="page-scroll-inner">
+        <div class="page-head">
+          <div class="eyebrow">同心 · 内容</div>
+          <h1 class="page-title">内容</h1>
+          <p class="page-sub">表情、信件与字卡，把想说的话慢慢收好。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-icon"><svg class="icon"><use href="#i-smile"/></svg></span>
+            <div class="card-title-wrap">
+              <h2 class="card-title">表情包设置</h2>
+              <p class="card-desc" id="stickerSummary">把喜欢的表情留在这里</p>
+            </div>
+            <button class="soft-btn" id="addStickerTop" type="button"><svg class="icon"><use href="#i-plus"/></svg>添加</button>
+          </div>
+          <div class="sticker-grid" id="stickerGrid"></div>
+          <p class="hint">表情会保存在本机，聊天时点输入框旁的笑脸即可发送。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-icon"><svg class="icon"><use href="#i-envelope"/></svg></span>
+            <div class="card-title-wrap">
+              <h2 class="card-title">信件设置</h2>
+              <p class="card-desc">只属于两个人的慢一点的消息</p>
+            </div>
+          </div>
+          <div class="setting-list">
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-name">他的回信时间</span>
+                <span class="setting-desc">寄出信后，等待多久收到他的回信</span>
+              </div>
+              <div class="setting-control">
+                <select class="select" id="letterDelaySelect" aria-label="他的回信时间">
+                  <option value="0">立即</option>
+                  <option value="10">10 秒后</option>
+                  <option value="30">30 秒后</option>
+                  <option value="60">1 分钟后</option>
+                  <option value="180">3 分钟后</option>
+                  <option value="300">5 分钟后</option>
+                  <option value="600">10 分钟后</option>
+                  <option value="1800">30 分钟后</option>
+                  <option value="3600">1 小时后</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row conditional-row" id="letterProactiveRow">
+              <div class="setting-copy">
+                <span class="setting-name">他主动寄信</span>
+                <span class="setting-desc">偶尔，他也会先想起你</span>
+              </div>
+              <div class="setting-control">
+                <button class="switch" id="letterProactiveSwitch" type="button" role="switch" aria-checked="false" aria-label="他主动寄信"><span class="sr-only">他主动寄信</span></button>
+                <select class="select" id="letterProactiveEvery" aria-label="主动寄信间隔">
+                  <option value="300">5 分钟</option>
+                  <option value="1800">30 分钟</option>
+                  <option value="3600">1 小时</option>
+                  <option value="21600">6 小时</option>
+                  <option value="43200">12 小时</option>
+                  <option value="86400">1 天</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row" style="display:block;padding-top:9px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:1px">
+                <div class="setting-copy">
+                  <span class="setting-name">他的信件内回复条数</span>
+                  <span class="setting-desc">1~60 条之间，可自由选择</span>
+                </div>
+                <span class="count-badge" id="letterCountBadge">3 条</span>
+              </div>
+              <div class="count-control">
+                <input type="range" id="letterCountRange" min="1" max="60" step="1" value="3" aria-label="他的信件内回复条数">
+                <input class="number-input" id="letterCountNumber" type="number" min="1" max="60" step="1" value="3" aria-label="输入回复条数">
+              </div>
+            </div>
+          </div>
+          <p class="inline-note" id="letterScheduleHint">回信会安静地抵达，不催促，也不错过。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-icon"><svg class="icon"><use href="#i-cards"/></svg></span>
+            <div class="card-title-wrap">
+              <h2 class="card-title">字卡设置</h2>
+              <p class="card-desc">一行一条，想说的时候直接取用</p>
+            </div>
+            <button class="soft-btn" id="manageCardsBtn" type="button">管理</button>
+          </div>
+          <div class="preset-row">
+            <span class="preset-orb">日</span>
+            <div class="preset-copy">
+              <b>日常生活 · 预设字卡</b>
+              <span>50 条温柔的日常句子</span>
+            </div>
+            <button class="switch" id="presetCardsSwitch" type="button" role="switch" aria-checked="true" aria-label="开启预设字卡"><span class="sr-only">开启预设字卡</span></button>
+          </div>
+          <div class="chips" id="cardGroupChips"></div>
+          <div class="card-actions">
+            <button class="ghost-btn" id="previewPresetCards" type="button"><svg class="icon"><use href="#i-cards"/></svg>查看预设 50 条</button>
+            <button class="ghost-btn" id="addCardsBtn" type="button"><svg class="icon"><use href="#i-plus"/></svg>添加字卡</button>
+          </div>
+          <p class="hint">字卡可以按组分类；预设字卡随时可以关闭，不影响自己添加的内容。</p>
+        </div>
+      </div>
+    </section>
+    <section class="page page-scroll" id="page-settings" data-page="settings" aria-label="设置">
+      <div class="page-scroll-inner">
+        <div class="page-head">
+          <div class="eyebrow">同心 · 设置</div>
+          <h1 class="page-title">设置</h1>
+          <p class="page-sub">把这里调成你喜欢的样子，所有改动只留在本机。</p>
+        </div>
+
+        <div class="card" id="autoReplyCard">
+          <div class="card-head">
+            <span class="card-icon"><svg class="icon"><use href="#i-spark"/></svg></span>
+            <div class="card-title-wrap">
+              <h2 class="card-title">自动回复库管理</h2>
+              <p class="card-desc">他的日常回复节奏，由你来设定</p>
+            </div>
+            <button class="switch" id="autoEnabledSwitch" type="button" role="switch" aria-checked="true" aria-label="启用自动回复"><span class="sr-only">启用自动回复</span></button>
+          </div>
+          <div class="setting-list">
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-name">普通回复延迟</span>
+                <span class="setting-desc">发出消息后，他稍等一会儿再回复</span>
+              </div>
+              <div class="setting-control">
+                <select class="select" id="autoDelaySelect" aria-label="普通回复延迟">
+                  <option value="1">1 秒</option>
+                  <option value="2">2 秒</option>
+                  <option value="3">3 秒</option>
+                  <option value="5">5 秒</option>
+                  <option value="8">8 秒</option>
+                  <option value="15">15 秒</option>
+                  <option value="30">30 秒</option>
+                  <option value="60">1 分钟</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-name">回复条数</span>
+                <span class="setting-desc">每次回复随机取这个范围内的条数</span>
+              </div>
+              <div class="setting-control">
+                <select class="select" id="autoCountSelect" aria-label="回复条数">
+                  <option value="1">固定 1 条</option>
+                  <option value="1-2">1~2 条</option>
+                  <option value="1-3">1~3 条</option>
+                  <option value="1-4">1~4 条</option>
+                  <option value="1-5">1~5 条</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-name">他主动发消息</span>
+                <span class="setting-desc">在你不说话的时候，他也会来</span>
+              </div>
+              <div class="setting-control">
+                <button class="switch" id="autoProactiveSwitch" type="button" role="switch" aria-checked="false" aria-label="他主动发消息"><span class="sr-only">他主动发消息</span></button>
+                <select class="select conditional-row hide" id="autoProactiveEvery" aria-label="主动发消息间隔">
+                  <option value="60">1 分钟</option>
+                  <option value="180">3 分钟</option>
+                  <option value="300">5 分钟</option>
+                  <option value="600">10 分钟</option>
+                  <option value="1800">30 分钟</option>
+                  <option value="3600">1 小时</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-name">已读设置</span>
+                <span class="setting-desc">在他的回复抵达后，显示「已读」</span>
+              </div>
+              <div class="setting-control">
+                <button class="switch" id="readReceiptSwitch" type="button" role="switch" aria-checked="true" aria-label="显示已读回执"><span class="sr-only">显示已读回执</span></button>
+              </div>
+            </div>
+          </div>
+          <div class="auto-module">
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-name">后台消息推送</span>
+                <span class="setting-desc">他的回复或定时信件到达时，用系统通知提醒你</span>
+              </div>
+              <div class="setting-control">
+                <button class="switch" id="autoNotifySwitch" type="button" role="switch" aria-checked="false" aria-label="后台消息推送"><span class="sr-only">后台消息推送</span></button>
+              </div>
+            </div>
+            <div class="notify-box" id="notifyPermissionBox">
+              <div class="notify-copy">
+                <b id="notifyStatusTitle">系统通知尚未开启</b>
+                <span id="notifyStatusText">开启后，他的回复和定时来信会通过浏览器通知提醒你。</span>
+              </div>
+              <button class="quiet-btn" id="notifyPermissionBtn" type="button">开启权限</button>
+            </div>
+            <p class="notify-limit">纯前端无法在页面完全关闭后继续运行；请保持本页打开或留在浏览器后台。部分浏览器也会限制本地页面的通知权限，可在站点设置中允许。</p>
+          </div>
+          <div class="auto-module">
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-name">后台保活设置</span>
+                <span class="setting-desc">页面切到后台时，尽量保持计时与心跳</span>
+              </div>
+              <div class="setting-control">
+                <button class="switch" id="keepAliveSwitch" type="button" role="switch" aria-checked="false" aria-label="后台保活设置"><span class="sr-only">后台保活设置</span></button>
+              </div>
+            </div>
+            <div class="notify-box" id="keepAliveStatusBox">
+              <div class="notify-copy">
+                <b id="keepAliveStatusTitle">后台保活未开启</b>
+                <span id="keepAliveStatusText">开启后会监听页面可见性并用心跳唤醒计时。</span>
+              </div>
+            </div>
+            <p class="notify-limit">纯前端无法在网页完全关闭后继续运行；保活仅在页面仍打开时减轻浏览器后台节流的影响。</p>
+          </div>
+          <p class="inline-note" id="autoScheduleHint">回复来自内置的日常语气库，不会上传任何聊天内容。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-icon"><svg class="icon"><use href="#i-storage"/></svg></span>
+            <div class="card-title-wrap">
+              <h2 class="card-title">存储设置</h2>
+              <p class="card-desc">聊天记录、字卡、信件与设置</p>
+            </div>
+          </div>
+          <div class="storage-status">
+            <svg class="icon"><use href="#i-check"/></svg>
+            <span id="saveState">已自动保存到本机</span>
+          </div>
+          <div class="storage-stats">
+            <div class="stat-cell"><b id="statMessages">0</b><span>消息</span></div>
+            <div class="stat-cell"><b id="statLetters">0</b><span>信件</span></div>
+            <div class="stat-cell"><b id="statCards">0</b><span>字卡</span></div>
+            <div class="stat-cell"><b id="statSize">0K</b><span>占用</span></div>
+          </div>
+          <div class="settings-grid">
+            <button class="ghost-btn" id="exportBackupBtn" type="button"><svg class="icon"><use href="#i-download"/></svg>导出备份</button>
+            <button class="ghost-btn" id="importBackupBtn" type="button"><svg class="icon"><use href="#i-upload"/></svg>导入备份</button>
+            <button class="ghost-btn" id="saveNowBtn" type="button"><svg class="icon"><use href="#i-check"/></svg>立即保存</button>
+            <button class="ghost-btn danger" id="clearDataBtn" type="button"><svg class="icon"><use href="#i-trash"/></svg>清空数据</button>
+          </div>
+          <p class="hint" id="storageModeHint">消息不设条数上限；备份文件包含聊天、信件、字卡、表情和所有个人设置。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-icon"><svg class="icon"><use href="#i-user"/></svg></span>
+            <div class="card-title-wrap">
+              <h2 class="card-title">个人设置</h2>
+              <p class="card-desc">称呼、头像与他的状态</p>
+            </div>
+          </div>
+          <div class="profile-row">
+            <div class="profile-meta"><b id="profileSelfLabel">我</b><span>自己</span></div>
+            <span id="selfAvatarBox"></span>
+            <div class="profile-field"><input class="profile-name" id="selfNameInput" maxlength="12" placeholder="我的昵称" aria-label="我的昵称"></div>
+            <div class="avatar-actions">
+              <button class="tiny-action" id="selfAvatarUpload" type="button">换头像</button>
+              <button class="tiny-action" id="selfAvatarRemove" type="button">清除</button>
+            </div>
+          </div>
+          <div class="profile-row">
+            <div class="profile-meta"><b id="profileMjLabel">mj</b><span>他</span></div>
+            <span id="mjAvatarBox"></span>
+            <div class="profile-field"><input class="profile-name" id="mjNameInput" maxlength="12" placeholder="他的昵称" aria-label="他的昵称"></div>
+            <div class="avatar-actions">
+              <button class="tiny-action" id="mjAvatarUpload" type="button">换头像</button>
+              <button class="tiny-action" id="mjAvatarRemove" type="button">清除</button>
+            </div>
+          </div>
+          <div class="mood-setting">
+            <div class="mood-setting-head">
+              <div class="setting-copy">
+                <span class="setting-name">mj 状态设置</span>
+                <span class="setting-desc">显示在聊天界面左上角，他的头像旁</span>
+              </div>
+              <button class="soft-btn" id="manageMoodsBtn" type="button">管理</button>
+            </div>
+            <div class="mood-preview" id="moodPreview"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-icon"><svg class="icon"><use href="#i-palette"/></svg></span>
+            <div class="card-title-wrap">
+              <h2 class="card-title">美化设置</h2>
+              <p class="card-desc">颜色、壁纸、图标与字号</p>
+            </div>
+          </div>
+          <div class="setting-list">
+            <div class="setting-row" style="display:block;padding-top:0">
+              <div class="setting-copy" style="margin-bottom:8px">
+                <span class="setting-name">主界面整体颜色</span>
+                <span class="setting-desc">按钮、强调色与滑动进度条同步变化，色板不含绿色与粉色</span>
+              </div>
+              <div class="color-grid" id="accentColorGrid"></div>
+            </div>
+            <div class="setting-row" style="display:block;padding-top:9px">
+              <div class="setting-copy" style="margin-bottom:8px">
+                <span class="setting-name">图标颜色</span>
+                <span class="setting-desc">底部导航、顶部与操作图标</span>
+              </div>
+              <div class="color-grid" id="iconColorGrid"></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-name">图标线条</span>
+                <span class="setting-desc">细一点，或更清晰一点</span>
+              </div>
+              <div class="segmented" id="iconWeightSegmented" role="group" aria-label="图标线条">
+                <button type="button" data-weight="1.5">细</button>
+                <button type="button" data-weight="1.7">中</button>
+                <button type="button" data-weight="2">粗</button>
+              </div>
+            </div>
+            <div class="setting-row" style="display:block;padding-top:9px">
+              <div class="setting-copy" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px">
+                <span>
+                  <span class="setting-name">主界面壁纸</span>
+                  <span class="setting-desc">内容页、设置页与导航后的底色</span>
+                </span>
+                <button class="quiet-btn" id="uploadWallpaperBtn" type="button">上传壁纸</button>
+              </div>
+              <div class="wallpaper-grid" id="wallpaperGrid"></div>
+            </div>
+            <div class="setting-row" style="display:block;padding-top:9px">
+              <div class="setting-copy" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px">
+                <span>
+                  <span class="setting-name">聊天背景</span>
+                  <span class="setting-desc">聊天页默认是干净的白色</span>
+                </span>
+                <button class="quiet-btn" id="uploadChatBgBtn" type="button">上传背景</button>
+              </div>
+              <div class="wallpaper-grid" id="chatBgGrid"></div>
+            </div>
+            <div class="setting-row" style="display:block;padding-top:9px">
+              <div class="font-row">
+                <div class="font-copy"><b>主界面字号</b><span>内容与设置</span></div>
+                <div class="font-slider">
+                  <input type="range" id="mainFontRange" min="10" max="15" step="0.5" value="12" aria-label="主界面字号">
+                  <span class="font-size-badge" id="mainFontValue">12px</span>
+                </div>
+              </div>
+              <div class="font-row">
+                <div class="font-copy"><b>聊天界面字号</b><span>消息与输入</span></div>
+                <div class="font-slider">
+                  <input type="range" id="chatFontRange" min="10" max="16" step="0.5" value="12.5" aria-label="聊天界面字号">
+                  <span class="font-size-badge" id="chatFontValue">12.5px</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="about-line">同心 · 只在你这里</p>
+        </div>
+      </div>
+    </section>
+  </div>
+  <nav class="tabbar" aria-label="主导航">
+    <button class="tab active" type="button" data-nav="chat" aria-label="聊天">
+      <span class="tab-icon"><svg class="icon"><use href="#i-chat"/></svg></span>
+      <span class="tab-label">聊天</span>
+    </button>
+    <button class="tab" type="button" data-nav="content" aria-label="内容">
+      <span class="tab-icon"><svg class="icon"><use href="#i-content"/></svg></span>
+      <span class="tab-label">内容</span>
+    </button>
+    <button class="tab" type="button" data-nav="settings" aria-label="设置">
+      <span class="tab-icon"><svg class="icon"><use href="#i-settings"/></svg></span>
+      <span class="tab-label">设置</span>
+    </button>
+  </nav>
+</div>
+<div id="overlayRoot">
+  <section class="screen letter-screen" id="lettersScreen" aria-label="信箱">
+    <div class="letter-shell">
+      <header class="screen-head">
+        <button class="icon-btn" id="lettersBackBtn" type="button" aria-label="返回聊天">
+          <svg class="icon"><use href="#i-arrow-left"/></svg>
+        </button>
+        <div class="screen-title">
+          <div class="eyebrow">同心 · 信箱</div>
+          <h2>信箱</h2>
+        </div>
+        <button class="icon-btn" id="letterComposeTop" type="button" aria-label="写一封信">
+          <svg class="icon"><use href="#i-pen"/></svg>
+        </button>
+      </header>
+      <div class="letter-tools">
+        <div class="search-box">
+          <svg class="icon"><use href="#i-search"/></svg>
+          <input id="letterSearchInput" type="search" placeholder="搜索信件、标题或内容" autocomplete="off" aria-label="搜索信件">
+          <button class="search-clear" id="letterSearchClear" type="button" aria-label="清空搜索" hidden>
+            <svg class="icon"><use href="#i-x"/></svg>
+          </button>
+        </div>
+        <div class="letter-tabs" role="tablist" aria-label="信件分类">
+          <button class="letter-tab active" type="button" data-letter-tab="all" role="tab" aria-selected="true">全部<b id="letterCountAll">0</b></button>
+          <button class="letter-tab" type="button" data-letter-tab="in" role="tab" aria-selected="false">收到<b id="letterCountIn">0</b></button>
+          <button class="letter-tab" type="button" data-letter-tab="out" role="tab" aria-selected="false">寄出<b id="letterCountOut">0</b></button>
+        </div>
+      </div>
+      <div class="letter-list" id="letterList"></div>
+      <div class="letter-footer">
+        <button class="primary-btn wide" id="letterComposeBtn" type="button">
+          <svg class="icon"><use href="#i-pen"/></svg>写一封信给他
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen sub-screen" id="letterDetailScreen" aria-label="信件详情">
+    <div class="letter-shell">
+      <header class="screen-head">
+        <button class="icon-btn" id="letterDetailBack" type="button" aria-label="返回信箱">
+          <svg class="icon"><use href="#i-arrow-left"/></svg>
+        </button>
+        <div class="screen-title">
+          <div class="eyebrow">同心 · 信件</div>
+          <h2>信</h2>
+        </div>
+        <span class="head-spacer"></span>
+      </header>
+      <div class="letter-detail-wrap" id="letterDetailBody"></div>
+      <div class="letter-footer">
+        <button class="primary-btn wide" id="letterDetailReply" type="button">
+          <svg class="icon"><use href="#i-pen"/></svg>给他回信
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen sub-screen" id="letterComposeScreen" aria-label="写信">
+    <div class="letter-shell">
+      <header class="screen-head">
+        <button class="icon-btn" id="letterComposeBack" type="button" aria-label="返回信箱">
+          <svg class="icon"><use href="#i-arrow-left"/></svg>
+        </button>
+        <div class="screen-title">
+          <div class="eyebrow">同心 · 写信</div>
+          <h2>写给他</h2>
+        </div>
+        <span class="head-spacer"></span>
+      </header>
+      <div class="compose-wrap">
+        <div class="compose-paper">
+          <div class="compose-to">
+            <span id="composeToAvatar"></span>
+            <span>寄给</span>
+            <b id="composeToName">mj</b>
+          </div>
+          <div class="compose-field">
+            <label for="letterTitleInput">信的名字</label>
+            <input id="letterTitleInput" type="text" maxlength="40" placeholder="给这封信起个名字（可不填）">
+          </div>
+          <div class="compose-field">
+            <label for="letterBodyInput">想对他说的话</label>
+            <textarea id="letterBodyInput" placeholder="见字如面。&#10;&#10;想和他说些什么呢…"></textarea>
+          </div>
+          <p class="compose-tip" id="composeDelayTip">寄出后，他会安静地读完，再回信给你。</p>
+        </div>
+      </div>
+      <div class="letter-footer">
+        <button class="primary-btn wide" id="sendLetterBtn" type="button">
+          <svg class="icon"><use href="#i-send"/></svg>寄出这封信
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<input type="file" id="filePicker" hidden>
+<script>
+(function(){
+'use strict';
+
+/* ---------- 静态内容 ---------- */
+const PRESET_CARDS = [
+  '早安，今天也要好好吃饭。',
+  '起床了吗？记得喝一杯温水。',
+  '今天天气怎么样？',
+  '午饭吃了什么？',
+  '记得午休一会儿。',
+  '今天忙不忙？',
+  '刚看到一朵很像你的云。',
+  '路上慢一点，注意安全。',
+  '到家了吗？',
+  '晚上想吃点什么？',
+  '今天有没有发生开心的事？',
+  '如果累了，就靠一会儿。',
+  '我在呢，慢慢说。',
+  '不用急着回复我。',
+  '今天的你也很努力。',
+  '想听听你的声音。',
+  '晚安，做个好梦。',
+  '睡吧，明天见。',
+  '被子盖好，别着凉。',
+  '手机放远一点再睡。',
+  '明早想吃什么？',
+  '周末有想去的地方吗？',
+  '一起散步吧。',
+  '今天想和你分享一件小事。',
+  '刚泡了一杯热茶。',
+  '窗外下雨了。',
+  '记得带伞。',
+  '天冷了，多穿一点。',
+  '今天也要开心。',
+  '我会一直听你说。',
+  '有点想你了。',
+  '你在做什么？',
+  '忙完记得回我。',
+  '别太勉强自己。',
+  '记得按时吃饭。',
+  '少熬夜，好不好？',
+  '今天辛苦了。',
+  '给你留了一盏灯。',
+  '我很喜欢和你聊天。',
+  '谢谢你一直在这里。',
+  '不管多晚，我都在。',
+  '明天也会是好天气。',
+  '想和你一起看晚霞。',
+  '今天走了多少步？',
+  '记得起来活动一下。',
+  '喝点水吧。',
+  '最近的你，好像有点累。',
+  '有我在，别怕。',
+  '我们慢慢来。',
+  '晚安，想见你。'
+];
+
+const DEFAULT_STICKERS = [
+  {id:'st-rose',kind:'emoji',value:'🪐',name:'星球'},
+  {id:'st-moon',kind:'emoji',value:'🌙',name:'月亮'},
+  {id:'st-cup',kind:'emoji',value:'☕',name:'热饮'},
+  {id:'st-ribbon',kind:'emoji',value:'🧣',name:'围巾'},
+  {id:'st-letter',kind:'emoji',value:'💌',name:'信'},
+  {id:'st-cat',kind:'emoji',value:'🧸',name:'小熊'},
+  {id:'st-bubble',kind:'emoji',value:'🫧',name:'泡泡'},
+  {id:'st-star',kind:'emoji',value:'✨',name:'星光'},
+  {id:'st-heart',kind:'emoji',value:'💙',name:'蓝心'},
+  {id:'st-cloud',kind:'emoji',value:'☁️',name:'云'},
+  {id:'st-candle',kind:'emoji',value:'🕯️',name:'烛光'},
+  {id:'st-candy',kind:'emoji',value:'🍫',name:'巧克力'},
+  {id:'st-headphones',kind:'emoji',value:'🎧',name:'耳机'},
+  {id:'st-music',kind:'emoji',value:'🎵',name:'音符'}
+];
+
+const REPLY_POOL = [
+  '我在。',
+  '刚看到消息，今天怎么样？',
+  '嗯，我听着。',
+  '慢慢说，不着急。',
+  '今天忙吗？',
+  '吃饭了吗？',
+  '刚刚在想你。',
+  '我在窗边坐了一会儿。',
+  '今天的光很好看。',
+  '有点困，但还想和你说会儿话。',
+  '你那边天气好吗？',
+  '想抱抱你。',
+  '别太累，记得休息。',
+  '收到你的消息就安心了。',
+  '我一直在。',
+  '然后呢？',
+  '这件事让你开心吗？',
+  '听你这么说，我也很高兴。',
+  '如果是我，会陪你一起。',
+  '晚一点也没关系。',
+  '今晚早点睡。',
+  '喝点热水再忙。',
+  '我在等你的下一句。',
+  '今天也很想你。',
+  '我在的，你尽管说。',
+  '那就先歇一会儿，我在。'
+];
+
+const LETTER_LINES = [
+  '见字如面。今天想起你的时候，窗外正好有一点风。',
+  '我把想说的话写得很慢，怕太快了，你会来不及读。',
+  '今天过得怎么样？有没有好好吃饭。',
+  '如果此刻你正皱着眉，就先松开一点吧。',
+  '我这边一切都好，只是偶尔会想起你的声音。',
+  '有些话在聊天里说太短，所以想写成信。',
+  '你不用急着回信，我会等。',
+  '今天的云很轻，像你说累时靠过来的样子。',
+  '我记得你喜欢的那些小事，也记得你不爱说的疲惫。',
+  '如果天冷了，就把被子晒一晒。',
+  '你最近好像很忙，忙完记得给自己留一点空。',
+  '我常常觉得，能这样给你写信，是一件很安静的好事。',
+  '想和你一起走一段路，不说话也可以。',
+  '你上次说的那件事，我还记着。',
+  '别总把难过藏起来，我也能接住一点。',
+  '今天的晚饭吃得好吗？',
+  '如果累了，就早点睡，不必回这封信。',
+  '我把灯留着，等你想说话的时候。',
+  '你不需要一直很坚强。',
+  '有些想念很轻，落在纸上却刚刚好。',
+  '今天想和你分享一杯热茶的温度。',
+  '如果你也恰好在想我，那就太好了。',
+  '我喜欢的不是完美的你，是全部的你。',
+  '慢慢来，我们还有很长的时间。',
+  '信写到这里，窗外已经暗下来了。',
+  '希望这封信到你手里的时候，你正好有一点空闲。',
+  '记得多喝水，别总忘记。',
+  '如果今天不开心，就留在信外面吧。',
+  '我想听你讲那些很小很小的事。',
+  '你在我这里，永远可以慢一点。',
+  '下一次，想和你一起看一场晚霞。',
+  '不用把自己照顾得那么好，也让我照顾你一点。',
+  '今天也谢谢你，愿意让我靠近。',
+  '我会把你的每一句话都好好收着。',
+  '夜深了，看到这里就早点休息吧。',
+  '愿你今晚睡得很沉，梦里没有烦恼。',
+  '明天醒来，如果愿意，再和我说早安。',
+  '你是我一天里最想留住的安静。',
+  '信纸太短，想念太长。',
+  '照顾好自己，是我最想对你说的话。'
+];
+
+const LETTER_TITLES = [
+  '写给今天的你',
+  '见字如面',
+  '想和你说一会儿话',
+  '夜里的一点想念',
+  '给忙碌的你',
+  '今天的风很好',
+  '慢慢来，不着急',
+  '一封很短的信',
+  '把灯留给你',
+  '等你的回信'
+];
+
+const KEYWORD_REPLIES = [
+  {match:/晚安|睡了|困了/, replies:['晚安，做个好梦。','把手机放远一点，好好睡。']},
+  {match:/早安|早上好|起床/, replies:['早，今天也要好好吃饭。','醒啦？先喝一杯温水。']},
+  {match:/想你|喜欢你|爱你/, replies:['我也想你。','我在呢，一直。']},
+  {match:/累|难过|不开心|烦/, replies:['那就先歇一会儿，我在。','不用急着振作，我陪你待一会儿。']},
+  {match:/吃饭|饿/, replies:['先去吃饭，我等你。','别对付，吃点热的。']},
+  {match:/到家|回家/, replies:['到家就好，先松口气。','好，知道了。今天辛苦了。']}
+];
+
+const COLOR_PALETTE = [
+  {color:'#ffffff',name:'纯白'},
+  {color:'#f3f3f5',name:'雾白'},
+  {color:'#d8d8de',name:'浅灰'},
+  {color:'#a8a8b2',name:'银灰'},
+  {color:'#6f6f7a',name:'中灰'},
+  {color:'#3f3f48',name:'深灰'},
+  {color:'#17171c',name:'墨黑'},
+  {color:'#000000',name:'纯黑'},
+  {color:'#7f1d1d',name:'深红'},
+  {color:'#b91c1c',name:'正红'},
+  {color:'#dc2626',name:'朱红'},
+  {color:'#c2410c',name:'砖红'},
+  {color:'#ea580c',name:'橘红'},
+  {color:'#f97316',name:'橙色'},
+  {color:'#fb923c',name:'杏橙'},
+  {color:'#d97706',name:'琥珀'},
+  {color:'#f59e0b',name:'金黄'},
+  {color:'#eab308',name:'明黄'},
+  {color:'#a16207',name:'赭黄'},
+  {color:'#92400e',name:'深棕'},
+  {color:'#b45309',name:'铜棕'},
+  {color:'#78350f',name:'咖啡'},
+  {color:'#d4a373',name:'驼色'},
+  {color:'#e7d8c9',name:'奶杏'},
+  {color:'#a8a29e',name:'暖灰'},
+  {color:'#78716c',name:'灰棕'},
+  {color:'#60a5fa',name:'天蓝'},
+  {color:'#0ea5e9',name:'晴空蓝'},
+  {color:'#2563eb',name:'宝石蓝'},
+  {color:'#1e3a8a',name:'藏蓝'},
+  {color:'#475569',name:'蓝灰'},
+  {color:'#94a3b8',name:'雾蓝'},
+  {color:'#cbd5e1',name:'云灰'},
+  {color:'#a78bfa',name:'浅紫'},
+  {color:'#8b5cf6',name:'薰衣草'},
+  {color:'#7c3aed',name:'紫罗兰'},
+  {color:'#6d28d9',name:'深紫'},
+  {color:'#4f46e5',name:'靛蓝'},
+  {color:'#312e81',name:'午夜蓝'}
+];
+const DEFAULT_ACCENT='#ffffff';
+const DEFAULT_ICON='#3f3f48';
+const WALLPAPERS = [
+  {id:'white',name:'纯白'},
+  {id:'warm',name:'暖沙'},
+  {id:'petal',name:'云影'},
+  {id:'paper',name:'纸笺'},
+  {id:'dusk',name:'暮蓝'},
+  {id:'custom',name:'自定义',custom:true}
+];
+const CHAT_BACKGROUNDS = [
+  {id:'white',name:'纯白'},
+  {id:'cream',name:'奶油'},
+  {id:'blush',name:'雾蓝'},
+  {id:'dot',name:'细点'},
+  {id:'custom',name:'自定义',custom:true}
+];
+
+/* ---------- 基础工具 ---------- */
+const $ = (sel,root=document)=>root.querySelector(sel);
+const $$ = (sel,root=document)=>Array.from(root.querySelectorAll(sel));
+function uid(prefix='id'){
+  return prefix+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
+}
+function clamp(num,min,max){ return Math.min(max,Math.max(min,num)); }
+function randomInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function esc(value){
+  return String(value==null?'':value)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function attr(value){ return esc(value); }
+function safeImage(value){
+  const s=String(value||'');
+  return /^data:image\/(?:png|jpe?g|webp|gif|svg\+xml)[;,]/.test(s)?s:'';
+}
+function escapeRegExp(str){ return String(str).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+function highlight(text,query){
+  const raw=String(text==null?'':text);
+  if(!query) return esc(raw);
+  const idx=raw.toLowerCase().indexOf(query.toLowerCase());
+  if(idx<0) return esc(raw);
+  return esc(raw.slice(0,idx))+'<mark>'+esc(raw.slice(idx,idx+query.length))+'</mark>'+esc(raw.slice(idx+query.length));
+}
+function oneLine(text,max=70){
+  const t=String(text||'').replace(/\s+/g,' ').trim();
+  return t.length>max?t.slice(0,max)+'…':t;
+}
+function dateKey(ts){
+  const d=new Date(ts);
+  return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+}
+function formatTime(ts){
+  const d=new Date(ts);
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function dayLabel(ts){
+  const d=new Date(ts), now=new Date();
+  const key=dateKey(ts), today=dateKey(now.getTime());
+  const yesterday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+  if(key===today) return '今天';
+  if(key===dateKey(yesterday.getTime())) return '昨天';
+  if(d.getFullYear()===now.getFullYear()) return (d.getMonth()+1)+'月'+d.getDate()+'日';
+  return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+}
+function formatLetterDate(ts){
+  const d=new Date(ts), now=new Date();
+  if(dateKey(ts)===dateKey(now.getTime())) return '今天 '+formatTime(ts);
+  if(d.getFullYear()===now.getFullYear()) return (d.getMonth()+1)+'月'+d.getDate()+'日 '+formatTime(ts);
+  return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+}
+function formatDelay(seconds){
+  if(seconds<=0) return '立刻';
+  if(seconds<60) return seconds+' 秒';
+  if(seconds<3600) return Math.round(seconds/60)+' 分钟';
+  return Math.round(seconds/3600)+' 小时';
+}
+function formatBytes(bytes){
+  if(bytes<1024) return bytes+'B';
+  if(bytes<1024*1024) return (bytes/1024).toFixed(bytes<10240?1:0)+'K';
+  return (bytes/1024/1024).toFixed(1)+'M';
+}
+function parseCountMode(mode){
+  if(mode==='1') return [1,1];
+  const parts=String(mode||'1-2').split('-').map(Number);
+  const a=Number.isFinite(parts[0])?parts[0]:1;
+  const b=Number.isFinite(parts[1])?parts[1]:a;
+  return [Math.max(1,Math.min(a,b)),Math.max(a,b)];
+}
+function hexToRgb(hex){
+  const m=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex));
+  if(!m) return [43,43,49];
+  return [parseInt(m[1],16),parseInt(m[2],16),parseInt(m[3],16)];
+}
+function shade(hex,percent){
+  const [r,g,b]=hexToRgb(hex);
+  const t=percent<0?0:255, p=Math.abs(percent)/100;
+  const nr=Math.round((t-r)*p)+r;
+  const ng=Math.round((t-g)*p)+g;
+  const nb=Math.round((t-b)*p)+b;
+  return '#'+[nr,ng,nb].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+function isGreenish(hex){
+  if(!/^#[0-9a-f]{6}$/i.test(String(hex))) return false;
+  const [r,g,b]=hexToRgb(hex);
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+  if(d<20||max===0) return false;
+  let h;
+  if(max===r) h=((g-b)/d)%6;
+  else if(max===g) h=(b-r)/d+2;
+  else h=(r-g)/d+4;
+  h*=60;
+  if(h<0) h+=360;
+  const light=(max+min)/2/255;
+  const sat=d/(255-Math.abs(max+min-255));
+  return h>=64&&h<=176&&sat>0.16&&light>0.08;
+}
+function isPinkish(hex){
+  if(!/^#[0-9a-f]{6}$/i.test(String(hex))) return false;
+  const [r,g,b]=hexToRgb(hex);
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+  if(d<14||max===0) return false;
+  let h;
+  if(max===r) h=((g-b)/d)%6;
+  else if(max===g) h=(b-r)/d+2;
+  else h=(r-g)/d+4;
+  h*=60;
+  if(h<0) h+=360;
+  const light=(max+min)/2/255;
+  const sat=d/(255-Math.abs(max+min-255));
+  return h>=285&&h<=358&&sat>0.12&&light>0.15;
+}
+function isForbiddenThemeColor(hex){ return isGreenish(hex)||isPinkish(hex); }
+function relativeLuminance(hex){
+  const [r,g,b]=hexToRgb(hex).map(v=>{
+    const c=v/255;
+    return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4);
+  });
+  return 0.2126*r+0.7152*g+0.0722*b;
+}
+function contrastWithWhite(hex){
+  return 1.05/(relativeLuminance(hex)+0.05);
+}
+function readableTone(hex,target=3.2){
+  if(!/^#[0-9a-f]{6}$/i.test(String(hex))||isForbiddenThemeColor(hex)) return '#2b2b31';
+  if(relativeLuminance(hex)>0.82) return '#2b2b31';
+  let color=hex;
+  for(let i=0;i<24&&contrastWithWhite(color)<target;i++) color=shade(color,-5);
+  return isForbiddenThemeColor(color)?'#2b2b31':color;
+}
+function shuffle(list){
+  const arr=list.slice();
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+  return arr;
+}
+function safeFileName(){
+  const d=new Date();
+  const pad=n=>String(n).padStart(2,'0');
+  return '同心备份-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+'.json';
+}
+
+/* ---------- 初始状态 ---------- */
+const DEFAULT_MOODS = [
+  {id:'mood_listen',text:'在听你说'},
+  {id:'mood_miss',text:'今天有点想你'},
+  {id:'mood_quiet',text:'安静地陪着你'},
+  {id:'mood_wait',text:'等你回来'}
+];
+function freshState(){
+  return {
+    app:'同心',
+    version:4,
+    createdAt:Date.now(),
+    updatedAt:Date.now(),
+    profile:{
+      selfName:'我',mjName:'mj',selfAvatar:'',mjAvatar:'',
+      mjMoods:DEFAULT_MOODS.map(m=>({...m})),mjMoodId:'mood_listen'
+    },
+    theme:{
+      accent:DEFAULT_ACCENT,icon:DEFAULT_ICON,iconWeight:1.7,
+      wallpaper:'white',chatBg:'white',
+      mainFont:12,chatFont:12.5,
+      customWallpaper:'',customChatBg:''
+    },
+    chat:{
+      messages:[{
+        id:uid('m'),from:'mj',type:'text',
+        text:'我在。这里是只属于我们的「同心」，想说什么都可以。',
+        ts:Date.now()
+      }],
+      pending:[],
+      readAt:0
+    },
+    auto:{
+      enabled:true,delay:3,count:'1-2',
+      proactive:false,proactiveEvery:180,nextProactiveAt:0,
+      readReceipt:true,notify:false,keepAlive:false
+    },
+    letterCfg:{
+      delay:10,count:3,
+      proactive:false,proactiveEvery:1800,nextProactiveAt:0,
+      pending:[]
+    },
+    letters:{items:[]},
+    stickers:DEFAULT_STICKERS.map(s=>({...s})),
+    cards:{
+      groups:[{id:'mine',name:'我的收藏'}],
+      items:[],
+      presetsEnabled:true
+    }
+  };
+}
+
+function hydrate(raw){
+  const base=freshState();
+  if(!raw||typeof raw!=='object') return base;
+  const src=raw.data&&raw.data.profile?raw.data:raw;
+  const storedVersion=Number(src.version)||0;
+  const safe={...base,...src};
+  safe.app='同心';
+  safe.version=4;
+  safe.profile={...base.profile,...(src.profile||{})};
+  safe.profile.selfName=String(safe.profile.selfName||'我').slice(0,12)||'我';
+  safe.profile.mjName=String(safe.profile.mjName||'mj').slice(0,12)||'mj';
+  safe.profile.selfAvatar=safeImage(safe.profile.selfAvatar);
+  safe.profile.mjAvatar=safeImage(safe.profile.mjAvatar);
+  safe.profile.mjMoods=Array.isArray(src.profile&&src.profile.mjMoods)
+    ?src.profile.mjMoods.filter(m=>m&&m.id&&typeof m.text==='string'&&m.text.trim()).map(m=>({id:String(m.id),text:m.text.trim().slice(0,40)})).slice(0,200)
+    :base.profile.mjMoods;
+  safe.profile.mjMoodId=safe.profile.mjMoods.some(m=>m.id===safe.profile.mjMoodId)?safe.profile.mjMoodId:'';
+  safe.theme={...base.theme,...(src.theme||{})};
+  safe.theme.accent=/^#[0-9a-f]{6}$/i.test(safe.theme.accent)&&!isForbiddenThemeColor(safe.theme.accent)?safe.theme.accent:base.theme.accent;
+  safe.theme.icon=/^#[0-9a-f]{6}$/i.test(safe.theme.icon)&&!isForbiddenThemeColor(safe.theme.icon)?safe.theme.icon:base.theme.icon;
+  if(storedVersion<4&&src.theme&&src.theme.wallpaper==='warm'&&isPinkish(src.theme.accent||'')) safe.theme.wallpaper='white';
+  safe.theme.iconWeight=[1.5,1.7,2].includes(Number(safe.theme.iconWeight))?Number(safe.theme.iconWeight):1.7;
+  safe.theme.wallpaper=WALLPAPERS.some(w=>w.id===safe.theme.wallpaper)?safe.theme.wallpaper:'white';
+  safe.theme.chatBg=CHAT_BACKGROUNDS.some(w=>w.id===safe.theme.chatBg)?safe.theme.chatBg:'white';
+  const oldMain=Number(safe.theme.mainFont);
+  const oldChat=Number(safe.theme.chatFont);
+  safe.theme.mainFont=clamp(storedVersion<3&&oldMain===13?12:(oldMain||base.theme.mainFont),10,15);
+  safe.theme.chatFont=clamp(storedVersion<3&&oldChat===13.5?12.5:(oldChat||base.theme.chatFont),10,16);
+  safe.theme.customWallpaper=safeImage(safe.theme.customWallpaper);
+  safe.theme.customChatBg=safeImage(safe.theme.customChatBg);
+  if(safe.theme.wallpaper==='custom'&&!safe.theme.customWallpaper) safe.theme.wallpaper='white';
+  if(safe.theme.chatBg==='custom'&&!safe.theme.customChatBg) safe.theme.chatBg='white';
+
+  const chatRaw=(src.chat&&typeof src.chat==='object')?src.chat:{};
+  safe.chat={...base.chat,...chatRaw};
+  safe.chat.messages=Array.isArray(chatRaw.messages)?chatRaw.messages.filter(m=>m&&typeof m==='object'&&m.ts).map(m=>({
+    id:m.id||uid('m'),
+    from:m.from==='me'?'me':'mj',
+    type:m.type==='sticker'?'sticker':'text',
+    text:typeof m.text==='string'?m.text:'',
+    stickerId:m.stickerId||'',
+    quote:m.quote&&typeof m.quote==='object'?{from:m.quote.from==='me'?'me':'mj',text:String(m.quote.text||'')}:null,
+    ts:Number(m.ts)||Date.now()
+  })):base.chat.messages;
+  safe.chat.pending=Array.isArray(chatRaw.pending)?chatRaw.pending.filter(p=>p&&p.text&&Number(p.due)).map(p=>({
+    id:p.id||uid('p'),text:String(p.text),due:Number(p.due)
+  })).sort((a,b)=>a.due-b.due):[];
+  safe.chat.readAt=Number(chatRaw.readAt)||0;
+
+  safe.auto={...base.auto,...(src.auto||{})};
+  safe.auto.delay=clamp(Number(safe.auto.delay)||3,1,60);
+  const modes=['1','1-2','1-3','1-4','1-5'];
+  safe.auto.count=modes.includes(safe.auto.count)?safe.auto.count:'1-2';
+  safe.auto.proactive=!!safe.auto.proactive;
+  safe.auto.enabled=safe.auto.enabled!==false;
+  safe.auto.proactiveEvery=clamp(Number(safe.auto.proactiveEvery)||180,30,86400);
+  safe.auto.nextProactiveAt=Number(safe.auto.nextProactiveAt)||0;
+  safe.auto.readReceipt=safe.auto.readReceipt!==false;
+  safe.auto.notify=!!safe.auto.notify;
+  safe.auto.keepAlive=!!safe.auto.keepAlive;
+
+  safe.letterCfg={...base.letterCfg,...(src.letterCfg||{})};
+  safe.letterCfg.delay=clamp(Number(safe.letterCfg.delay)||0,0,86400);
+  safe.letterCfg.count=clamp(Number(safe.letterCfg.count)||3,1,60);
+  safe.letterCfg.proactive=!!safe.letterCfg.proactive;
+  safe.letterCfg.proactiveEvery=clamp(Number(safe.letterCfg.proactiveEvery)||1800,300,86400);
+  safe.letterCfg.nextProactiveAt=Number(safe.letterCfg.nextProactiveAt)||0;
+  safe.letterCfg.pending=Array.isArray(safe.letterCfg.pending)?safe.letterCfg.pending.filter(p=>p&&Number(p.due)).map(p=>({
+    id:p.id||uid('lp'),due:Number(p.due),count:clamp(Number(p.count)||3,1,60),refTitle:String(p.refTitle||'')
+  })).sort((a,b)=>a.due-b.due):[];
+
+  safe.letters={items:[]};
+  const letterItems=(src.letters&&Array.isArray(src.letters.items))?src.letters.items:[];
+  safe.letters.items=letterItems.filter(l=>l&&l.ts).map(l=>({
+    id:l.id||uid('l'),
+    from:l.from==='me'?'me':'mj',
+    title:String(l.title||'未命名的信').slice(0,80),
+    body:String(l.body||''),
+    ts:Number(l.ts)||Date.now(),
+    read:l.read!==false
+  }));
+
+  safe.stickers=Array.isArray(src.stickers)?src.stickers.filter(s=>s&&s.id&&s.kind).map(s=>({
+    id:s.id,kind:s.kind==='image'?'image':'emoji',
+    value:s.kind==='image'?safeImage(s.value):String(s.value||''),name:String(s.name||'表情').slice(0,30)
+  })).filter(s=>s.kind!=='image'||s.value):base.stickers.map(s=>({...s}));
+  const legacyStickers={
+    'st-rose':['🌸',{value:'🪐',name:'星球'}],
+    'st-ribbon':['🎀',{value:'🧣',name:'围巾'}],
+    'st-cat':['🐈',{value:'🧸',name:'小熊'}],
+    'st-heart':['💗',{value:'💙',name:'蓝心'}],
+    'st-candy':['🍬',{value:'🍫',name:'巧克力'}]
+  };
+  safe.stickers=safe.stickers.map(s=>{
+    const fix=legacyStickers[s.id];
+    return fix&&s.kind==='emoji'&&s.value===fix[0]?{...s,...fix[1]}:s;
+  });
+
+  safe.cards={...base.cards,...(src.cards||{})};
+  safe.cards.groups=Array.isArray(safe.cards.groups)&&safe.cards.groups.length?safe.cards.groups.filter(g=>g&&g.id).map(g=>({id:g.id,name:String(g.name||'未命名分组').slice(0,16)})):[{id:'mine',name:'我的收藏'}];
+  if(!safe.cards.groups.some(g=>g.id==='mine')) safe.cards.groups.unshift({id:'mine',name:'我的收藏'});
+  safe.cards.items=Array.isArray(safe.cards.items)?safe.cards.items.filter(i=>i&&i.id&&i.text).map(i=>({
+    id:i.id,
+    text:String(i.text).slice(0,500),
+    group:safe.cards.groups.some(g=>g.id===i.group)?i.group:'mine'
+  })):[];
+  safe.cards.presetsEnabled=safe.cards.presetsEnabled!==false;
+  safe.updatedAt=Number(src.updatedAt)||Date.now();
+  return safe;
+}
+
+/* ---------- 持久化 ---------- */
+const DB_NAME='tongxin_private_chat';
+const DB_STORE='app_state';
+const DB_KEY='state';
+const LS_KEY='tongxin_state_v2';
+let db=null;
+let storageMode='indexeddb';
+let saveTimer=null;
+let saving=false;
+let saveQueued=false;
+let saveErrorShown=false;
+
+function openDatabase(){
+  return new Promise((resolve,reject)=>{
+    if(!('indexedDB' in window)){ reject(new Error('no indexedDB')); return; }
+    let settled=false;
+    let req;
+    try{ req=indexedDB.open(DB_NAME,1); }catch(err){ reject(err); return; }
+    const timer=setTimeout(()=>{
+      if(!settled){ settled=true; reject(new Error('indexedDB timeout')); }
+    },2600);
+    req.onupgradeneeded=()=>{
+      const database=req.result;
+      if(!database.objectStoreNames.contains(DB_STORE)) database.createObjectStore(DB_STORE);
+    };
+    req.onsuccess=()=>{
+      if(settled){ try{req.result.close();}catch(e){} return; }
+      settled=true;clearTimeout(timer);resolve(req.result);
+    };
+    req.onerror=()=>{
+      if(!settled){ settled=true;clearTimeout(timer);reject(req.error||new Error('indexedDB error')); }
+    };
+    req.onblocked=()=>{
+      if(!settled){ settled=true;clearTimeout(timer);reject(new Error('indexedDB blocked')); }
+    };
+  });
+}
+function idbGet(key){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(DB_STORE,'readonly');
+    const req=tx.objectStore(DB_STORE).get(key);
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error||new Error('read failed'));
+  });
+}
+function idbPut(key,value){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(DB_STORE,'readwrite');
+    tx.objectStore(DB_STORE).put(value,key);
+    tx.oncomplete=()=>resolve(true);
+    tx.onerror=()=>reject(tx.error||new Error('write failed'));
+    tx.onabort=()=>reject(tx.error||new Error('write aborted'));
+  });
+}
+async function loadPersistedState(){
+  let raw=null;
+  let localRaw=null;
+  try{
+    const local=localStorage.getItem(LS_KEY);
+    if(local) localRaw=JSON.parse(local);
+  }catch(err){}
+  try{
+    db=await openDatabase();
+    raw=await idbGet(DB_KEY);
+    storageMode='indexeddb';
+  }catch(err){
+    db=null;storageMode='local';
+  }
+  if(!raw&&localRaw) raw=localRaw;
+  if(raw&&localRaw&&Number(localRaw.updatedAt)>Number(raw.updatedAt)){
+    raw=localRaw;
+    if(db) storageMode='indexeddb';
+  }
+  return hydrate(raw);
+}
+function setSaveText(text){
+  const el=document.getElementById('saveState');
+  if(el) el.textContent=text;
+}
+function scheduleSave(){
+  setSaveText('正在保存…');
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{ persistNow(); },260);
+}
+async function persistNow(){
+  if(saving){ saveQueued=true; return; }
+  saving=true;
+  clearTimeout(saveTimer);
+  saveTimer=null;
+  try{
+    state.updatedAt=Date.now();
+    const snapshot=JSON.parse(JSON.stringify(state));
+    if(db){
+      try{
+        await idbPut(DB_KEY,snapshot);
+        storageMode='indexeddb';
+      }catch(err){
+        db=null;storageMode='local';
+        localStorage.setItem(LS_KEY,JSON.stringify(snapshot));
+      }
+    }else{
+      localStorage.setItem(LS_KEY,JSON.stringify(snapshot));
+      storageMode='local';
+    }
+    setSaveText('已自动保存到本机');
+  }catch(err){
+    setSaveText('保存失败，请导出备份');
+    if(!saveErrorShown){
+      saveErrorShown=true;
+      toast('本机存储空间不足，请先导出备份');
+      setTimeout(()=>{saveErrorShown=false;},10000);
+    }
+  }finally{
+    saving=false;
+    if(saveQueued){
+      saveQueued=false;
+      setTimeout(()=>persistNow(),0);
+    }
+    if(ui.settingsPage&&ui.settingsPage.classList.contains('active')) renderStorageStats();
+  }
+}
+
+/* ---------- 运行时状态 ---------- */
+let state=null;
+let currentPage='chat';
+let composerQuote=null;
+let activeLetterTab='all';
+let letterQuery='';
+let currentLetterId=null;
+let letterReplyContext=null;
+let toastTimer=null;
+let confirmResolve=null;
+const ui={};
+
+function cacheUI(){
+  ui.app=document.getElementById('app');
+  ui.chatPage=document.getElementById('page-chat');
+  ui.contentPage=document.getElementById('page-content');
+  ui.settingsPage=document.getElementById('page-settings');
+  ui.chatStream=document.getElementById('chatStream');
+  ui.chatAvatarWrap=document.getElementById('chatAvatarWrap');
+  ui.chatName=document.getElementById('chatName');
+  ui.messageInput=document.getElementById('messageInput');
+  ui.sendBtn=document.getElementById('sendBtn');
+  ui.quotePreview=document.getElementById('quotePreview');
+  ui.quoteLabel=document.getElementById('quoteLabel');
+  ui.quoteText=document.getElementById('quoteText');
+  ui.quoteClose=document.getElementById('quoteClose');
+  ui.mailBadge=document.getElementById('mailBadge');
+  ui.openLettersBtn=document.getElementById('openLettersBtn');
+  ui.openStickersBtn=document.getElementById('openStickersBtn');
+  ui.chatSettingsBtn=document.getElementById('chatSettingsBtn');
+  ui.presenceText=document.getElementById('chatPresenceText');
+  ui.stickerGrid=document.getElementById('stickerGrid');
+  ui.stickerSummary=document.getElementById('stickerSummary');
+  ui.addStickerTop=document.getElementById('addStickerTop');
+  ui.letterDelaySelect=document.getElementById('letterDelaySelect');
+  ui.letterProactiveSwitch=document.getElementById('letterProactiveSwitch');
+  ui.letterProactiveEvery=document.getElementById('letterProactiveEvery');
+  ui.letterProactiveRow=document.getElementById('letterProactiveRow');
+  ui.letterCountRange=document.getElementById('letterCountRange');
+  ui.letterCountNumber=document.getElementById('letterCountNumber');
+  ui.letterCountBadge=document.getElementById('letterCountBadge');
+  ui.letterScheduleHint=document.getElementById('letterScheduleHint');
+  ui.presetCardsSwitch=document.getElementById('presetCardsSwitch');
+  ui.cardGroupChips=document.getElementById('cardGroupChips');
+  ui.manageCardsBtn=document.getElementById('manageCardsBtn');
+  ui.previewPresetCards=document.getElementById('previewPresetCards');
+  ui.addCardsBtn=document.getElementById('addCardsBtn');
+  ui.autoEnabledSwitch=document.getElementById('autoEnabledSwitch');
+  ui.autoDelaySelect=document.getElementById('autoDelaySelect');
+  ui.autoCountSelect=document.getElementById('autoCountSelect');
+  ui.autoProactiveSwitch=document.getElementById('autoProactiveSwitch');
+  ui.autoProactiveEvery=document.getElementById('autoProactiveEvery');
+  ui.readReceiptSwitch=document.getElementById('readReceiptSwitch');
+  ui.autoNotifySwitch=document.getElementById('autoNotifySwitch');
+  ui.notifyPermissionBox=document.getElementById('notifyPermissionBox');
+  ui.notifyStatusTitle=document.getElementById('notifyStatusTitle');
+  ui.notifyStatusText=document.getElementById('notifyStatusText');
+  ui.notifyPermissionBtn=document.getElementById('notifyPermissionBtn');
+  ui.keepAliveSwitch=document.getElementById('keepAliveSwitch');
+  ui.keepAliveStatusBox=document.getElementById('keepAliveStatusBox');
+  ui.keepAliveStatusTitle=document.getElementById('keepAliveStatusTitle');
+  ui.keepAliveStatusText=document.getElementById('keepAliveStatusText');
+  ui.autoScheduleHint=document.getElementById('autoScheduleHint');
+  ui.statMessages=document.getElementById('statMessages');
+  ui.statLetters=document.getElementById('statLetters');
+  ui.statCards=document.getElementById('statCards');
+  ui.statSize=document.getElementById('statSize');
+  ui.selfNameInput=document.getElementById('selfNameInput');
+  ui.mjNameInput=document.getElementById('mjNameInput');
+  ui.profileSelfLabel=document.getElementById('profileSelfLabel');
+  ui.profileMjLabel=document.getElementById('profileMjLabel');
+  ui.selfAvatarBox=document.getElementById('selfAvatarBox');
+  ui.mjAvatarBox=document.getElementById('mjAvatarBox');
+  ui.moodPreview=document.getElementById('moodPreview');
+  ui.manageMoodsBtn=document.getElementById('manageMoodsBtn');
+  ui.accentColorGrid=document.getElementById('accentColorGrid');
+  ui.iconColorGrid=document.getElementById('iconColorGrid');
+  ui.iconWeightSegmented=document.getElementById('iconWeightSegmented');
+  ui.wallpaperGrid=document.getElementById('wallpaperGrid');
+  ui.chatBgGrid=document.getElementById('chatBgGrid');
+  ui.mainFontRange=document.getElementById('mainFontRange');
+  ui.chatFontRange=document.getElementById('chatFontRange');
+  ui.mainFontValue=document.getElementById('mainFontValue');
+  ui.chatFontValue=document.getElementById('chatFontValue');
+  ui.storageModeHint=document.getElementById('storageModeHint');
+  ui.lettersScreen=document.getElementById('lettersScreen');
+  ui.letterList=document.getElementById('letterList');
+  ui.letterSearchInput=document.getElementById('letterSearchInput');
+  ui.letterSearchClear=document.getElementById('letterSearchClear');
+  ui.letterDetailScreen=document.getElementById('letterDetailScreen');
+  ui.letterDetailBody=document.getElementById('letterDetailBody');
+  ui.letterComposeScreen=document.getElementById('letterComposeScreen');
+  ui.composeToName=document.getElementById('composeToName');
+  ui.composeToAvatar=document.getElementById('composeToAvatar');
+  ui.letterTitleInput=document.getElementById('letterTitleInput');
+  ui.letterBodyInput=document.getElementById('letterBodyInput');
+  ui.composeDelayTip=document.getElementById('composeDelayTip');
+  ui.letterCountAll=document.getElementById('letterCountAll');
+  ui.letterCountIn=document.getElementById('letterCountIn');
+  ui.letterCountOut=document.getElementById('letterCountOut');
+  ui.tabButtons=$$('.tab');
+  ui.pages=$$('.page');
+}
+
+/* ---------- 主题与资料 ---------- */
+function applyTheme(){
+  const t=state.theme;
+  const root=document.documentElement;
+  const accent=readableTone(t.accent,4.0);
+  const icon=readableTone(t.icon,3.4);
+  const rgb=hexToRgb(accent);
+  root.style.setProperty('--accent',accent);
+  root.style.setProperty('--accent-rgb',rgb.join(','));
+  root.style.setProperty('--accent-deep',shade(accent,-17));
+  root.style.setProperty('--icon',icon);
+  root.style.setProperty('--icon-stroke',String(t.iconWeight));
+  root.style.setProperty('--font-main',t.mainFont+'px');
+  root.style.setProperty('--font-chat',t.chatFont+'px');
+  document.body.dataset.wallpaper=t.wallpaper;
+  document.body.dataset.chatbg=t.chatBg;
+  if(t.customWallpaper){
+    ui.app.style.setProperty('--custom-wallpaper','url("'+t.customWallpaper.replace(/"/g,'%22')+'")');
+  }else{
+    ui.app.style.removeProperty('--custom-wallpaper');
+  }
+  if(t.customChatBg){
+    ui.app.style.setProperty('--custom-chat','url("'+t.customChatBg.replace(/"/g,'%22')+'")');
+  }else{
+    ui.app.style.removeProperty('--custom-chat');
+  }
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content',t.accent==='#ffffff'?'#ffffff':accent);
+  syncRangeFill(ui.mainFontRange);
+  syncRangeFill(ui.chatFontRange);
+  syncRangeFill(ui.letterCountRange);
+}
+
+function avatarMarkup(which,extra=''){
+  const isSelf=which==='me'||which==='self';
+  const name=isSelf?state.profile.selfName:state.profile.mjName;
+  const img=isSelf?state.profile.selfAvatar:state.profile.mjAvatar;
+  const cls=(isSelf?'self':'mj')+(extra?' '+extra:'');
+  if(img){
+    return '<span class="avatar '+cls+'"><img src="'+attr(img)+'" alt=""></span>';
+  }
+  const chars=Array.from(String(name||'').trim());
+  let initial=chars[0]||(isSelf?'我':'他');
+  if(/^[a-zA-Z0-9]/.test(initial)) initial=chars.slice(0,2).join('');
+  return '<span class="avatar '+cls+'">'+esc(initial)+'</span>';
+}
+
+function activeMoodText(){
+  const moods=Array.isArray(state.profile.mjMoods)?state.profile.mjMoods:[];
+  const active=moods.find(m=>m.id===state.profile.mjMoodId);
+  return active?active.text:'';
+}
+function renderMoodPreview(){
+  if(!ui.moodPreview) return;
+  const text=activeMoodText();
+  ui.moodPreview.classList.toggle('empty',!text);
+  ui.moodPreview.innerHTML='<span class="presence-dot"></span><span>'+esc(text||'未设置状态')+'</span>';
+}
+function applyProfile(){
+  if(!ui.chatName) return;
+  ui.chatName.textContent=state.profile.mjName;
+  ui.chatAvatarWrap.innerHTML=avatarMarkup('mj');
+  ui.selfAvatarBox.innerHTML=avatarMarkup('self','lg');
+  ui.mjAvatarBox.innerHTML=avatarMarkup('mj','lg');
+  ui.composeToName.textContent=state.profile.mjName;
+  ui.composeToAvatar.innerHTML=avatarMarkup('mj');
+  ui.profileSelfLabel.textContent=state.profile.selfName;
+  ui.profileMjLabel.textContent=state.profile.mjName;
+  ui.selfNameInput.value=state.profile.selfName;
+  ui.mjNameInput.value=state.profile.mjName;
+  renderMoodPreview();
+}
+
+function syncProfileInputs(){
+  if(ui.selfNameInput) ui.selfNameInput.value=state.profile.selfName;
+  if(ui.mjNameInput) ui.mjNameInput.value=state.profile.mjName;
+}
+
+/* ---------- 系统通知 ---------- */
+function notificationSupported(){
+  return typeof window.Notification!=='undefined';
+}
+function notificationPermission(){
+  if(!notificationSupported()) return 'unsupported';
+  try{ return Notification.permission; }catch(err){ return 'unsupported'; }
+}
+function syncNotificationUI(){
+  if(!ui.autoNotifySwitch) return;
+  const supported=notificationSupported();
+  const permission=notificationPermission();
+  if(!supported||permission!=='granted') state.auto.notify=false;
+  const enabled=!!state.auto.notify&&permission==='granted';
+  ui.autoNotifySwitch.setAttribute('aria-checked',enabled?'true':'false');
+  ui.autoNotifySwitch.disabled=!supported;
+  let title='系统通知尚未开启';
+  let text='开启后，他的回复和定时来信会通过浏览器通知提醒你。';
+  let button='';
+  if(!supported){
+    title='当前浏览器不支持系统通知';
+    text='页面内的消息与来信提示仍会正常显示。';
+  }else if(permission==='granted'){
+    title=enabled?'系统通知已开启':'系统通知权限已允许';
+    text=enabled?'回复与定时来信到达时会通知你；页面完全关闭后无法继续推送。':'打开开关即可在消息到达时收到通知。';
+  }else if(permission==='denied'){
+    title='通知权限已被拒绝';
+    text='请在浏览器地址栏的站点设置中允许通知，再点「重新检查」。';
+    button='重新检查';
+  }else{
+    title='尚未授权系统通知';
+    text='点击「开启权限」，在浏览器弹窗中选择允许。';
+    button='开启权限';
+  }
+  ui.notifyStatusTitle.textContent=title;
+  ui.notifyStatusText.textContent=text;
+  ui.notifyPermissionBtn.textContent=button||'开启权限';
+  ui.notifyPermissionBtn.hidden=!button;
+}
+function requestNotificationPermissionCompat(){
+  return new Promise(resolve=>{
+    if(!notificationSupported()){ resolve('unsupported'); return; }
+    try{
+      if(Notification.requestPermission.length>=1){
+        Notification.requestPermission(status=>resolve(status||'denied'));
+        return;
+      }
+      const result=Notification.requestPermission();
+      if(result&&typeof result.then==='function'){ result.then(resolve).catch(()=>resolve('denied')); return; }
+      resolve(typeof result==='string'?result:'denied');
+    }catch(err){ resolve('denied'); }
+  });
+}
+async function enablePushNotifications(){
+  const permission=notificationPermission();
+  if(permission==='unsupported'){
+    toast('当前浏览器不支持系统通知');
+    syncNotificationUI();
+    return false;
+  }
+  if(permission==='denied'){
+    toast('通知权限已被拒绝，请在浏览器站点设置中允许');
+    syncNotificationUI();
+    return false;
+  }
+  let result=permission;
+  if(result!=='granted') result=await requestNotificationPermissionCompat();
+  if(result==='granted'){
+    state.auto.notify=true;
+    syncNotificationUI();
+    scheduleSave();
+    toast('后台消息推送已开启');
+    return true;
+  }
+  state.auto.notify=false;
+  syncNotificationUI();
+  toast(result==='unsupported'?'当前浏览器不支持系统通知':'未获得通知权限');
+  return false;
+}
+function pushSystemNotice(title,body){
+  if(!state||!state.auto.notify||notificationPermission()!=='granted') return;
+  const text=oneLine(body,120);
+  try{
+    const notice=new Notification(title,{body:text,tag:'tongxin-message'});
+    notice.onclick=()=>{ try{ window.focus(); }catch(err){} notice.close(); };
+  }catch(err){
+    try{ console.warn('同心：系统通知发送失败',err); }catch(e){}
+  }
+}
+
+/* ---------- 后台保活 ---------- */
+const KEEP_ALIVE_BEAT_MS=12000;
+let keepAliveWorker=null;
+let keepAliveTimer=null;
+let keepAliveMode='off';
+let keepAliveListenersBound=false;
+function bindKeepAliveListeners(){
+  if(keepAliveListenersBound) return;
+  keepAliveListenersBound=true;
+  const wake=()=>{ if(state&&state.auto.keepAlive) tickTimers(); };
+  document.addEventListener('visibilitychange',()=>{
+    if(state&&state.auto.keepAlive&&document.visibilityState==='visible'){ wake(); syncKeepAliveUI(); }
+  });
+  window.addEventListener('focus',wake);
+  window.addEventListener('pageshow',wake);
+  window.addEventListener('online',wake);
+}
+function startKeepAliveTimer(){
+  clearInterval(keepAliveTimer);
+  keepAliveTimer=setInterval(()=>{ if(state&&state.auto.keepAlive) tickTimers(); },KEEP_ALIVE_BEAT_MS);
+  keepAliveMode='timer';
+}
+function startKeepAliveEngine(){
+  stopKeepAliveEngine();
+  if(!state||!state.auto.keepAlive) return;
+  bindKeepAliveListeners();
+  const canWorker=typeof Worker!=='undefined'&&typeof Blob!=='undefined'&&typeof URL!=='undefined'&&typeof URL.createObjectURL==='function';
+  if(canWorker){
+    try{
+      const code='let timer=null;self.onmessage=function(e){if(e.data==="start"){if(timer)clearInterval(timer);timer=setInterval(function(){self.postMessage("beat");},'+KEEP_ALIVE_BEAT_MS+');self.postMessage("beat");}else if(e.data==="stop"){if(timer)clearInterval(timer);timer=null;self.close();}};';
+      const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+      const worker=new Worker(url);
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      keepAliveWorker=worker;
+      keepAliveMode='worker';
+      worker.onmessage=()=>{ if(state&&state.auto.keepAlive) tickTimers(); };
+      worker.onerror=()=>{
+        try{ worker.terminate(); }catch(err){}
+        if(keepAliveWorker===worker){
+          keepAliveWorker=null;
+          startKeepAliveTimer();
+          syncKeepAliveUI();
+        }
+      };
+      worker.postMessage('start');
+    }catch(err){
+      keepAliveWorker=null;
+      startKeepAliveTimer();
+    }
+  }else{
+    startKeepAliveTimer();
+  }
+  if(!keepAliveWorker&&keepAliveMode!=='timer') startKeepAliveTimer();
+  syncKeepAliveUI();
+  tickTimers();
+}
+function stopKeepAliveEngine(){
+  if(keepAliveWorker){
+    try{ keepAliveWorker.postMessage('stop'); keepAliveWorker.terminate(); }catch(err){}
+    keepAliveWorker=null;
+  }
+  clearInterval(keepAliveTimer);
+  keepAliveTimer=null;
+  keepAliveMode='off';
+  syncKeepAliveUI();
+}
+function syncKeepAliveUI(){
+  if(!ui.keepAliveSwitch) return;
+  const on=!!(state&&state.auto.keepAlive);
+  ui.keepAliveSwitch.setAttribute('aria-checked',on?'true':'false');
+  const box=ui.keepAliveStatusBox;
+  if(box) box.classList.toggle('is-on',on);
+  if(!on){
+    ui.keepAliveStatusTitle.textContent='后台保活未开启';
+    ui.keepAliveStatusText.textContent='开启后会监听页面可见性并用心跳唤醒计时。';
+    return;
+  }
+  ui.keepAliveStatusTitle.textContent='后台保活运行中';
+  ui.keepAliveStatusText.textContent=keepAliveMode==='worker'
+    ?'当前方式：后台心跳。切回页面会自动补算错过的回复与来信。'
+    :'当前方式：页面心跳。切回页面会自动补算错过的回复与来信。';
+}
+function setKeepAlive(on){
+  state.auto.keepAlive=!!on;
+  bindKeepAliveListeners();
+  if(state.auto.keepAlive){
+    startKeepAliveEngine();
+    toast('后台保活已开启（仅在页面仍打开时有效）');
+  }else{
+    stopKeepAliveEngine();
+    toast('后台保活已关闭');
+  }
+  syncKeepAliveUI();
+  scheduleSave();
+}
+function initKeepAlive(){
+  bindKeepAliveListeners();
+  if(state.auto.keepAlive){
+    startKeepAliveEngine();
+  }else{
+    stopKeepAliveEngine();
+    syncKeepAliveUI();
+  }
+}
+
+function getSticker(id){
+  return state.stickers.find(s=>s.id===id)||null;
+}
+function stickerBody(sticker){
+  if(!sticker) return '<span class="msg-sticker-missing">表情已删除</span>';
+  if(sticker.kind==='image') return '<img class="msg-sticker-img" src="'+attr(sticker.value)+'" alt="'+attr(sticker.name||'表情')+'">';
+  return '<span class="msg-sticker-emoji">'+esc(sticker.value)+'</span>';
+}
+
+/* ---------- 聊天渲染 ---------- */
+function chatIsNearBottom(){
+  const el=ui.chatStream;
+  return el.scrollHeight-el.scrollTop-el.clientHeight<130;
+}
+function scrollChat(force){
+  if(!force&&!chatIsNearBottom()) return;
+  requestAnimationFrame(()=>{
+    ui.chatStream.scrollTop=ui.chatStream.scrollHeight;
+  });
+}
+function quoteMarkup(quote){
+  if(!quote) return '';
+  const who=quote.from==='me'?state.profile.selfName:state.profile.mjName;
+  return '<div class="quote-block"><b>'+esc(who)+'</b>'+esc(quote.text)+'</div>';
+}
+function renderChat(options){
+  if(!ui.chatStream) return;
+  const opts=options||{};
+  const force=opts.scroll==='bottom';
+  const stick=chatIsNearBottom();
+  const messages=state.chat.messages;
+  let lastOwnId=null;
+  for(let i=messages.length-1;i>=0;i--){ if(messages[i].from==='me'){ lastOwnId=messages[i].id; break; } }
+  let html='';
+  let lastDay='';
+  if(!messages.length){
+    html+='<div class="chat-empty"><svg class="icon"><use href="#i-chat"/></svg><p>写下一句话，故事就开始了。</p></div>';
+  }
+  messages.forEach(msg=>{
+    const dKey=dateKey(msg.ts);
+    if(dKey!==lastDay){
+      html+='<div class="date-sep">'+esc(dayLabel(msg.ts))+'</div>';
+      lastDay=dKey;
+    }
+    const me=msg.from==='me';
+    const isSticker=msg.type==='sticker';
+    const sticker=isSticker?getSticker(msg.stickerId):null;
+    let bubbleContent='';
+    if(isSticker){
+      bubbleContent=stickerBody(sticker);
+    }else{
+      bubbleContent=quoteMarkup(msg.quote)+(msg.text?esc(msg.text):'');
+    }
+    let meta=formatTime(msg.ts);
+    if(me&&state.auto.readReceipt&&state.chat.readAt>=msg.ts&&msg.id===lastOwnId){
+      meta+='<span class="read-mark">已读</span>';
+    }
+    html+='<div class="msg-row '+(me?'me':'mj')+'" data-msg-id="'+attr(msg.id)+'" id="msg-'+attr(msg.id)+'">';
+    html+=avatarMarkup(me?'me':'mj','sm');
+    html+='<div class="msg-body"><div class="bubble'+(isSticker?' sticker-bubble':'')+'">'+bubbleContent+'</div><div class="msg-meta">'+meta+'</div></div>';
+    html+='</div>';
+  });
+  if(state.chat.pending.length){
+    html+='<div class="msg-row mj typing-row">'+avatarMarkup('mj','sm')+'<div class="msg-body"><div class="bubble"><span class="typing-dots"><i></i><i></i><i></i></span></div></div></div>';
+  }
+  ui.chatStream.innerHTML=html;
+  updateHeaderStatus();
+  if(force||stick) scrollChat(true);
+}
+
+function updateHeaderStatus(){
+  if(!ui.presenceText) return;
+  const mood=activeMoodText();
+  ui.presenceText.textContent=state.chat.pending.length?'在线 · 正在输入…':(mood?'在线 · '+mood:'在线');
+}
+
+function autoGrowInput(){
+  const el=ui.messageInput;
+  el.style.height='auto';
+  el.style.height=Math.min(el.scrollHeight,116)+'px';
+}
+
+function setComposerQuote(quote){
+  composerQuote=quote;
+  if(!quote){
+    ui.quotePreview.hidden=true;
+    return;
+  }
+  ui.quoteLabel.textContent=quote.from==='me'?state.profile.selfName:state.profile.mjName;
+  ui.quoteText.textContent=quote.text;
+  ui.quotePreview.hidden=false;
+  ui.messageInput.focus();
+}
+
+function buildAutoReplies(userText,count){
+  const matched=[];
+  KEYWORD_REPLIES.forEach(item=>{
+    if(item.match.test(userText)) matched.push(...item.replies);
+  });
+  const pool=shuffle(REPLY_POOL.filter(line=>!matched.includes(line)));
+  const result=[];
+  for(let i=0;i<count;i++){
+    if(i<matched.length) result.push(matched[i]);
+    else result.push(pool[(i-matched.length)%pool.length]);
+  }
+  return shuffle(result);
+}
+
+function scheduleAutoReply(userText){
+  if(!state.auto.enabled) return;
+  if(state.chat.pending.length) return;
+  const [min,max]=parseCountMode(state.auto.count);
+  const count=randomInt(min,max);
+  const replies=buildAutoReplies(userText,count);
+  const base=Date.now()+Math.max(0.5,Number(state.auto.delay)||3)*1000;
+  replies.forEach((text,i)=>{
+    state.chat.pending.push({id:uid('p'),text,due:base+i*1050});
+  });
+  state.chat.pending.sort((a,b)=>a.due-b.due);
+  updateHeaderStatus();
+  if(currentPage==='chat') renderChat({scroll:'bottom'});
+  else if(ui.chatStream) renderChat({scroll:'keep'});
+  scheduleSave();
+}
+
+function deliverMjMessage(text){
+  state.chat.messages.push({id:uid('m'),from:'mj',type:'text',text,ts:Date.now()});
+  state.chat.readAt=Date.now();
+  pushSystemNotice('同心 · '+state.profile.mjName,text);
+  if(currentPage==='chat'){
+    renderChat({scroll:'bottom'});
+  }else if(ui.chatStream){
+    renderChat({scroll:'keep'});
+  }
+  updateHeaderStatus();
+  renderStorageStats();
+}
+
+function sendChatMessage(){
+  const raw=ui.messageInput.value;
+  const text=raw.replace(/\s+$/,'');
+  if(!text.trim()) return;
+  const quote=composerQuote?{from:composerQuote.from,text:composerQuote.text}:null;
+  state.chat.messages.push({
+    id:uid('m'),from:'me',type:'text',text,ts:Date.now(),quote
+  });
+  ui.messageInput.value='';
+  autoGrowInput();
+  setComposerQuote(null);
+  renderChat({scroll:'bottom'});
+  renderStorageStats();
+  scheduleAutoReply(text);
+  persistNow();
+}
+
+function sendSticker(sticker){
+  if(!sticker) return;
+  state.chat.messages.push({
+    id:uid('m'),from:'me',type:'sticker',stickerId:sticker.id,text:'',ts:Date.now(),quote:composerQuote?{from:composerQuote.from,text:composerQuote.text}:null
+  });
+  setComposerQuote(null);
+  renderChat({scroll:'bottom'});
+  renderStorageStats();
+  scheduleAutoReply(sticker.name||'表情');
+  persistNow();
+  closeSheet();
+}
+
+/* ---------- 定时器：聊天与信箱 ---------- */
+function pickProactiveText(){
+  return shuffle(REPLY_POOL)[0]||'我在。';
+}
+
+function tickTimers(){
+  if(!state) return;
+  let changed=false;
+  const now=Date.now();
+
+  if(state.chat.pending.length&&state.chat.pending[0].due<=now){
+    const item=state.chat.pending.shift();
+    deliverMjMessage(item.text);
+    changed=true;
+  }
+
+  if(state.auto.enabled&&state.auto.proactive){
+    if(!state.auto.nextProactiveAt){
+      state.auto.nextProactiveAt=now+state.auto.proactiveEvery*1000;
+      changed=true;
+    }else if(now>=state.auto.nextProactiveAt){
+      deliverMjMessage(pickProactiveText());
+      state.auto.nextProactiveAt=now+state.auto.proactiveEvery*1000;
+      changed=true;
+      if(currentPage!=='chat') toast(state.profile.mjName+' 主动发来一条消息');
+    }
+  }else if(state.auto.nextProactiveAt){
+    state.auto.nextProactiveAt=0;
+    changed=true;
+  }
+
+  if(processLetterTimers(now)) changed=true;
+
+  if(changed){
+    updateHeaderStatus();
+    updateEnvelopeBadge();
+    renderStorageStats();
+    scheduleSave();
+    syncScheduleHints();
+  }
+}
+
+/* ---------- 内容页 ---------- */
+function renderContent(){
+  renderStickers();
+  syncContentControls();
+}
+
+function renderStickers(){
+  if(!ui.stickerGrid) return;
+  ui.stickerGrid.innerHTML=state.stickers.map(s=>{
+    const inner=s.kind==='image'
+      ?'<img class="sticker-img" src="'+attr(s.value)+'" alt="'+attr(s.name||'表情')+'">'
+      :'<span class="sticker-emoji">'+esc(s.value)+'</span>';
+    return '<div class="sticker-tile">'+inner+
+      '<button class="sticker-del" type="button" data-sticker-del="'+attr(s.id)+'" aria-label="删除表情"><svg class="icon"><use href="#i-x"/></svg></button></div>';
+  }).join('')+
+  '<button class="sticker-tile sticker-add" type="button" id="stickerAddTile"><svg class="icon"><use href="#i-plus"/></svg><span>添加</span></button>';
+  ui.stickerSummary.textContent=state.stickers.length+' 个表情 · 只在你的设备里';
+}
+
+function setSelectValue(select,value,labelSuffix){
+  if(!select) return;
+  const str=String(value);
+  if(!Array.from(select.options).some(o=>o.value===str)){
+    const opt=document.createElement('option');
+    opt.value=str;
+    opt.textContent=value+(labelSuffix||'');
+    select.appendChild(opt);
+  }
+  select.value=str;
+}
+
+function syncRangeFill(el){
+  if(!el) return;
+  const min=Number(el.min)||0,max=Number(el.max)||100,val=Number(el.value)||0;
+  const pct=max>min?((val-min)/(max-min))*100:0;
+  el.style.setProperty('--fill',clamp(pct,0,100)+'%');
+}
+
+function syncContentControls(){
+  if(!state) return;
+  const cfg=state.letterCfg;
+  setSelectValue(ui.letterDelaySelect,cfg.delay,' 秒');
+  ui.letterProactiveSwitch.setAttribute('aria-checked',cfg.proactive?'true':'false');
+  ui.letterProactiveRow.classList.toggle('hide',false);
+  ui.letterProactiveEvery.classList.toggle('hide',!cfg.proactive);
+  setSelectValue(ui.letterProactiveEvery,cfg.proactiveEvery,' 秒');
+  ui.letterCountRange.value=String(cfg.count);
+  ui.letterCountNumber.value=String(cfg.count);
+  ui.letterCountBadge.textContent=cfg.count+' 条';
+  ui.presetCardsSwitch.setAttribute('aria-checked',state.cards.presetsEnabled?'true':'false');
+  syncRangeFill(ui.letterCountRange);
+  renderCardGroupChips();
+  syncScheduleHints();
+}
+
+function renderCardGroupChips(){
+  if(!ui.cardGroupChips) return;
+  const groups=state.cards.groups.map(g=>{
+    const count=state.cards.items.filter(i=>i.group===g.id).length;
+    return '<button class="chip" type="button" data-open-card-group="'+attr(g.id)+'">'+esc(g.name)+'<b>'+count+'</b></button>';
+  }).join('');
+  ui.cardGroupChips.innerHTML=groups+'<button class="chip add" type="button" id="chipAddCards"><svg class="icon" style="width:10px;height:10px"><use href="#i-plus"/></svg>新建分组</button>';
+}
+
+/* ---------- 设置页同步 ---------- */
+function renderSettings(){
+  if(!state) return;
+  const auto=state.auto;
+  ui.autoEnabledSwitch.setAttribute('aria-checked',auto.enabled?'true':'false');
+  ui.autoProactiveSwitch.setAttribute('aria-checked',auto.proactive?'true':'false');
+  ui.readReceiptSwitch.setAttribute('aria-checked',auto.readReceipt?'true':'false');
+  setSelectValue(ui.autoDelaySelect,auto.delay,' 秒');
+  setSelectValue(ui.autoCountSelect,auto.count);
+  setSelectValue(ui.autoProactiveEvery,auto.proactiveEvery,' 秒');
+  ui.autoProactiveEvery.classList.toggle('hide',!auto.proactive);
+  renderColorGrid(ui.accentColorGrid,COLOR_PALETTE,state.theme.accent,'accent');
+  renderColorGrid(ui.iconColorGrid,COLOR_PALETTE,state.theme.icon,'icon');
+  $$('button',ui.iconWeightSegmented).forEach(btn=>{
+    btn.classList.toggle('active',Number(btn.dataset.weight)===Number(state.theme.iconWeight));
+    btn.setAttribute('aria-pressed',Number(btn.dataset.weight)===Number(state.theme.iconWeight)?'true':'false');
+  });
+  renderWallpaperGrid();
+  renderChatBgGrid();
+  ui.mainFontRange.value=String(state.theme.mainFont);
+  ui.chatFontRange.value=String(state.theme.chatFont);
+  ui.mainFontValue.textContent=state.theme.mainFont+'px';
+  ui.chatFontValue.textContent=state.theme.chatFont+'px';
+  syncRangeFill(ui.mainFontRange);
+  syncRangeFill(ui.chatFontRange);
+  syncProfileInputs();
+  applyProfile();
+  syncNotificationUI();
+  syncKeepAliveUI();
+  renderStorageStats();
+  syncScheduleHints();
+  ui.storageModeHint.textContent=storageMode==='indexeddb'
+    ?'消息不设条数上限，聊天记录保存在本机数据库中，可导出备份长期留存。'
+    :'消息不设条数上限，聊天记录保存在本机浏览器中，建议定期导出备份。';
+}
+
+function renderColorGrid(container,items,active,type){
+  if(!container) return;
+  container.innerHTML=items.map(item=>{
+    const mark=relativeLuminance(item.color)>0.62?'#26262c':'#ffffff';
+    return '<button class="color-dot'+(item.color===active?' active':'')+'" type="button" data-color-type="'+type+'" data-color="'+attr(item.color)+'" style="--dot-color:'+attr(item.color)+';--dot-mark:'+mark+'" title="'+attr(item.name)+'" aria-label="'+attr(item.name)+'" aria-pressed="'+(item.color===active?'true':'false')+'"></button>';
+  }).join('');
+}
+
+function renderWallpaperGrid(){
+  if(!ui.wallpaperGrid) return;
+  ui.wallpaperGrid.innerHTML=WALLPAPERS.map(w=>{
+    const active=state.theme.wallpaper===w.id;
+    let thumbClass='wallpaper-thumb wp-'+w.id;
+    let thumbStyle='';
+    if(w.id==='custom'&&state.theme.customWallpaper){
+      thumbStyle=' style="background-image:url(&quot;'+attr(state.theme.customWallpaper)+'&quot;)"';
+    }
+    return '<button class="wallpaper-option'+(active?' active':'')+'" type="button" data-wallpaper="'+w.id+'"><span class="'+thumbClass+'"'+thumbStyle+'>'+
+      (w.id==='custom'&&!state.theme.customWallpaper?'<svg class="icon"><use href="#i-upload"/></svg>':'')+
+      '</span><span>'+esc(w.name)+'</span></button>';
+  }).join('');
+}
+
+function chatBgStyle(id){
+  if(id==='white') return 'background:#fff';
+  if(id==='cream') return 'background:linear-gradient(145deg,#fbf7f1,#f7f0e8)';
+  if(id==='blush') return 'background:linear-gradient(145deg,#f7f9fc,#eef1f6)';
+  if(id==='dot') return 'background-color:#fff;background-image:radial-gradient(circle,rgba(96,112,142,.25) 1px,transparent 1.3px);background-size:8px 8px';
+  return 'background:#f4f4f6';
+}
+
+function renderChatBgGrid(){
+  if(!ui.chatBgGrid) return;
+  ui.chatBgGrid.innerHTML=CHAT_BACKGROUNDS.map(w=>{
+    const active=state.theme.chatBg===w.id;
+    let style='';
+    if(w.id==='custom'&&state.theme.customChatBg){
+      style='background-image:linear-gradient(rgba(255,255,255,.25),rgba(255,255,255,.25)),url(&quot;'+attr(state.theme.customChatBg)+'&quot;);background-size:cover;background-position:center';
+    }else{
+      style=chatBgStyle(w.id);
+    }
+    return '<button class="wallpaper-option'+(active?' active':'')+'" type="button" data-chatbg="'+w.id+'"><span class="wallpaper-thumb" style="'+style+'">'+
+      (w.id==='custom'&&!state.theme.customChatBg?'<svg class="icon"><use href="#i-upload"/></svg>':'')+
+      '</span><span>'+esc(w.name)+'</span></button>';
+  }).join('');
+}
+
+function renderStorageStats(){
+  if(!ui.statMessages||!state) return;
+  ui.statMessages.textContent=String(state.chat.messages.length);
+  ui.statLetters.textContent=String(state.letters.items.length);
+  const cardCount=state.cards.items.length+(state.cards.presetsEnabled?PRESET_CARDS.length:0);
+  ui.statCards.textContent=String(cardCount);
+  if(currentPage==='settings'){
+    try{
+      const json=JSON.stringify(state);
+      const bytes=(typeof Blob!=='undefined')?new Blob([json]).size:json.length;
+      ui.statSize.textContent=formatBytes(bytes);
+    }catch(err){ ui.statSize.textContent='—'; }
+  }
+}
+
+function syncScheduleHints(){
+  if(!state) return;
+  const auto=state.auto;
+  if(!auto.enabled){
+    ui.autoScheduleHint.textContent='自动回复已关闭，他暂时不会自动回复。';
+  }else{
+    const [min,max]=parseCountMode(auto.count);
+    const countText=min===max?('每次 '+min+' 条'):('每次 '+min+'~'+max+' 条');
+    const proactive=auto.proactive?('他大约每 '+formatDelay(auto.proactiveEvery)+'主动发一条。'):'主动发消息未开启。';
+    ui.autoScheduleHint.textContent='普通回复延迟 '+formatDelay(auto.delay)+'，'+countText+'；'+proactive;
+  }
+  const cfg=state.letterCfg;
+  if(cfg.pending.length){
+    const next=cfg.pending.slice().sort((a,b)=>a.due-b.due)[0];
+    ui.letterScheduleHint.textContent='有一封回信正在路上，约 '+formatLetterDate(next.due)+' 抵达。';
+  }else if(cfg.proactive){
+    ui.letterScheduleHint.textContent='他大约每 '+formatDelay(cfg.proactiveEvery)+'主动寄一封信。';
+  }else{
+    ui.letterScheduleHint.textContent='回信会安静地抵达，不催促，也不错过。';
+  }
+}
+
+/* ---------- 信箱 ---------- */
+function unreadLetterCount(){
+  return state.letters.items.filter(l=>l.from==='mj'&&!l.read).length;
+}
+function updateEnvelopeBadge(){
+  if(!ui.mailBadge) return;
+  const count=unreadLetterCount();
+  if(count>0){
+    ui.mailBadge.hidden=false;
+    ui.mailBadge.textContent=count>9?'9+':String(count);
+  }else{
+    ui.mailBadge.hidden=true;
+  }
+}
+
+function buildLetterBody(count){
+  const total=clamp(Number(count)||1,1,60);
+  const lines=[];
+  let pool=shuffle(LETTER_LINES);
+  for(let i=0;i<total;i++){
+    if(i>=pool.length&&i%pool.length===0) pool=shuffle(LETTER_LINES);
+    lines.push(pool[i%pool.length]);
+  }
+  return lines.join('\n\n');
+}
+
+function makeMjLetter(refTitle){
+  const cfg=state.letterCfg;
+  const title=refTitle?('回信：'+String(refTitle).slice(0,32)):LETTER_TITLES[randomInt(0,LETTER_TITLES.length-1)];
+  const letter={
+    id:uid('l'),from:'mj',title,body:buildLetterBody(cfg.count),ts:Date.now(),read:false
+  };
+  state.letters.items.push(letter);
+  updateEnvelopeBadge();
+  if(ui.lettersScreen&&ui.lettersScreen.classList.contains('show')) renderLetters();
+  toast(state.profile.mjName+' 给你寄来了一封信');
+  pushSystemNotice('同心 · 新的来信',letter.title+'：'+oneLine(letter.body,60));
+  return letter;
+}
+
+function processLetterTimers(now){
+  const cfg=state.letterCfg;
+  let changed=false;
+  if(cfg.pending.length){
+    cfg.pending.sort((a,b)=>a.due-b.due);
+    if(cfg.pending[0].due<=now){
+      const item=cfg.pending.shift();
+      makeMjLetter(item.refTitle);
+      changed=true;
+    }
+  }
+  if(cfg.proactive){
+    if(!cfg.nextProactiveAt){
+      cfg.nextProactiveAt=now+cfg.proactiveEvery*1000;
+      changed=true;
+    }else if(now>=cfg.nextProactiveAt){
+      makeMjLetter('');
+      cfg.nextProactiveAt=now+cfg.proactiveEvery*1000;
+      changed=true;
+    }
+  }else if(cfg.nextProactiveAt){
+    cfg.nextProactiveAt=0;
+    changed=true;
+  }
+  if(changed){
+    updateEnvelopeBadge();
+    syncScheduleHints();
+  }
+  return changed;
+}
+
+function filteredLetters(){
+  const q=letterQuery.trim().toLowerCase();
+  return state.letters.items
+    .filter(l=>{
+      if(activeLetterTab==='in'&&l.from!=='mj') return false;
+      if(activeLetterTab==='out'&&l.from!=='me') return false;
+      if(!q) return true;
+      const name=l.from==='mj'?state.profile.mjName:state.profile.selfName;
+      return (l.title+' '+l.body+' '+name).toLowerCase().includes(q);
+    })
+    .slice()
+    .sort((a,b)=>b.ts-a.ts);
+}
+
+function renderLetters(){
+  if(!ui.letterList) return;
+  const all=state.letters.items;
+  ui.letterCountAll.textContent=String(all.length);
+  ui.letterCountIn.textContent=String(all.filter(l=>l.from==='mj').length);
+  ui.letterCountOut.textContent=String(all.filter(l=>l.from==='me').length);
+  $$('.letter-tab').forEach(tab=>{
+    const active=tab.dataset.letterTab===activeLetterTab;
+    tab.classList.toggle('active',active);
+    tab.setAttribute('aria-selected',active?'true':'false');
+  });
+  ui.letterSearchClear.hidden=!letterQuery;
+  const list=filteredLetters();
+  if(!list.length){
+    const searching=!!letterQuery.trim();
+    ui.letterList.innerHTML='<div class="letter-empty"><span class="letter-mark"><svg class="icon" style="width:17px;height:17px"><use href="#i-envelope"/></svg></span>'+
+      '<b>'+(searching?'没有找到这封信':'信箱还是空的')+'</b>'+
+      '<p>'+(searching?'换一个关键词试试。':'写给他一封信，或者等他的来信。')+'</p></div>';
+    return;
+  }
+  let lastDay='';
+  let html='';
+  list.forEach(l=>{
+    const day=dayLabel(l.ts);
+    if(day!==lastDay){ html+='<div class="letter-date-label">'+esc(day)+'</div>'; lastDay=day; }
+    const fromMj=l.from==='mj';
+    const sender=fromMj?state.profile.mjName:state.profile.selfName;
+    const direction=fromMj?'他写给你':'你写给他';
+    html+='<button class="letter-item'+(fromMj&&!l.read?' unread':'')+'" type="button" data-letter-id="'+attr(l.id)+'">'+
+      avatarMarkup(fromMj?'mj':'me')+
+      '<span class="letter-item-copy"><span class="letter-item-top"><b>'+highlight(l.title,letterQuery)+'</b><time>'+esc(formatLetterDate(l.ts))+'</time></span>'+
+      '<span class="letter-preview">'+highlight(oneLine(l.body,120),letterQuery)+'</span>'+
+      '<span class="letter-from-line">'+(fromMj&&!l.read?'<i class="unread-dot"></i>':'')+esc(direction)+' · '+esc(sender)+'</span>'+
+      '</span></button>';
+  });
+  ui.letterList.innerHTML=html;
+}
+
+function openLetterDetail(id){
+  const letter=state.letters.items.find(l=>l.id===id);
+  if(!letter) return;
+  currentLetterId=id;
+  if(letter.from==='mj'&&!letter.read){
+    letter.read=true;
+    updateEnvelopeBadge();
+    renderLetters();
+    scheduleSave();
+  }
+  const sender=letter.from==='mj'?state.profile.mjName:state.profile.selfName;
+  ui.letterDetailBody.innerHTML='<article class="letter-paper">'+
+    '<div class="letter-kicker"><span>同心 · 私人信件</span><time>'+esc(formatLetterDate(letter.ts))+'</time></div>'+
+    '<h2>'+esc(letter.title)+'</h2>'+
+    '<div class="letter-sender">'+avatarMarkup(letter.from==='mj'?'mj':'me')+'<span>'+esc(sender)+' · '+(letter.from==='mj'?'写给你':'寄给他')+'</span></div>'+
+    '<div class="letter-text">'+esc(letter.body)+'</div>'+
+    '<div class="letter-sign">—— '+esc(sender)+'<span>同心 · 信</span></div>'+
+    '</article>';
+  ui.letterDetailScreen.classList.add('show');
+}
+
+/* ---------- 通用浮层 ---------- */
+function toast(message,accent){
+  const el=document.getElementById('toast');
+  if(!el) return;
+  el.textContent=message;
+  el.classList.toggle('accent',!!accent);
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+function closeSheet(){
+  const layer=document.getElementById('sheetLayer');
+  if(!layer) return;
+  layer.classList.remove('show');
+  setTimeout(()=>{ if(layer.parentNode) layer.remove(); },210);
+}
+
+function openSheet(config){
+  closeSheet();
+  const layer=document.createElement('div');
+  layer.className='sheet-layer';
+  layer.id='sheetLayer';
+  layer.innerHTML='<div class="sheet-backdrop" data-close-sheet></div>'+
+    '<section class="sheet '+(config.className||'')+'" role="dialog" aria-modal="true" aria-label="'+attr(config.title||'')+'">'+
+      '<div class="sheet-grabber"></div>'+
+      '<div class="sheet-head"><div class="sheet-title"><h3>'+esc(config.title||'')+'</h3>'+(config.desc?'<p>'+esc(config.desc)+'</p>':'')+'</div>'+
+      '<button class="sheet-close" type="button" data-close-sheet aria-label="关闭"><svg class="icon"><use href="#i-x"/></svg></button></div>'+
+      '<div class="sheet-body">'+(config.body||'')+'</div>'+
+    '</section>';
+  document.getElementById('overlayRoot').appendChild(layer);
+  requestAnimationFrame(()=>layer.classList.add('show'));
+  const sheet=layer.querySelector('.sheet');
+  if(typeof config.onMount==='function') config.onMount(sheet,layer);
+  return layer;
+}
+
+function closeConfirm(result){
+  const layer=document.getElementById('confirmLayer');
+  const resolve=confirmResolve;
+  confirmResolve=null;
+  if(layer){
+    layer.style.opacity='0';
+    setTimeout(()=>{ if(layer.parentNode) layer.remove(); },160);
+  }
+  if(resolve) resolve(!!result);
+}
+
+function confirmDialog(options){
+  return new Promise(resolve=>{
+    closeConfirm(false);
+    confirmResolve=resolve;
+    const layer=document.createElement('div');
+    layer.className='confirm-layer';
+    layer.id='confirmLayer';
+    layer.innerHTML='<div class="confirm-backdrop"></div><div class="confirm-box" role="dialog" aria-modal="true">'+
+      '<h3>'+esc(options.title||'确认')+'</h3><p>'+esc(options.message||'')+'</p>'+
+      '<div class="confirm-actions"><button class="ghost-btn" type="button" data-confirm-cancel>取消</button>'+
+      '<button class="primary-btn '+(options.danger?'danger-btn':'')+'" type="button" data-confirm-ok>'+esc(options.confirmText||'确定')+'</button></div></div>';
+    document.getElementById('overlayRoot').appendChild(layer);
+    layer.querySelector('[data-confirm-ok]').addEventListener('click',()=>closeConfirm(true));
+    layer.querySelector('[data-confirm-cancel]').addEventListener('click',()=>closeConfirm(false));
+    layer.querySelector('.confirm-backdrop').addEventListener('click',()=>closeConfirm(false));
+  });
+}
+
+function pickFile(options){
+  return new Promise(resolve=>{
+    const input=document.getElementById('filePicker');
+    input.value='';
+    input.accept=options&&options.accept?options.accept:'*/*';
+    input.multiple=!!(options&&options.multiple);
+    const onChange=()=>{
+      input.removeEventListener('change',onChange);
+      const files=input.files?Array.from(input.files):[];
+      resolve(files.length?files:null);
+    };
+    input.addEventListener('change',onChange);
+    input.click();
+  });
+}
+
+function readAsDataURL(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result||''));
+    reader.onerror=()=>reject(reader.error||new Error('read failed'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function compressImage(file,maxSize,quality,forceJpeg){
+  if(!file||!file.type||!file.type.startsWith('image/')) throw new Error('不是图片');
+  if(file.type==='image/gif') return readAsDataURL(file);
+  const source=await readAsDataURL(file);
+  const img=await new Promise((resolve,reject)=>{
+    const image=new Image();
+    image.onload=()=>resolve(image);
+    image.onerror=()=>reject(new Error('图片读取失败'));
+    image.src=source;
+  });
+  let w=img.naturalWidth||img.width;
+  let h=img.naturalHeight||img.height;
+  const longest=Math.max(w,h);
+  if(longest>maxSize){
+    const scale=maxSize/longest;
+    w=Math.max(1,Math.round(w*scale));
+    h=Math.max(1,Math.round(h*scale));
+  }
+  if(longest<=maxSize&&source.length<850000&&!forceJpeg) return source;
+  const canvas=document.createElement('canvas');
+  canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle=forceJpeg?'#ffffff':'rgba(255,255,255,0)';
+  ctx.fillRect(0,0,w,h);
+  ctx.drawImage(img,0,0,w,h);
+  const mime=forceJpeg?'image/jpeg':'image/webp';
+  const out=canvas.toDataURL(mime,quality||.86);
+  if(out==='data:,') return source;
+  return out;
+}
+
+function copyPlainText(text){
+  const value=String(text||'');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(value).catch(()=>fallbackCopy(value));
+  }
+  return Promise.resolve(fallbackCopy(value));
+}
+function fallbackCopy(value){
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=value;
+    ta.style.position='fixed';ta.style.left='-9999px';ta.style.top='0';
+    document.body.appendChild(ta);ta.focus();ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    return true;
+  }catch(err){ return false; }
+}
+
+/* ---------- 消息操作与搜索 ---------- */
+let longPressTimer=null;
+let longPressStart=null;
+
+function findMessage(id){
+  return state.chat.messages.find(m=>m.id===id)||null;
+}
+function messageActionText(msg){
+  if(!msg) return '';
+  if(msg.type==='sticker'){
+    const s=getSticker(msg.stickerId);
+    return '［表情］'+(s&&s.name?s.name:'');
+  }
+  return msg.text||'';
+}
+function openMessageActions(id){
+  const msg=findMessage(id);
+  if(!msg) return;
+  const preview=messageActionText(msg)||'消息';
+  openSheet({
+    title:'消息操作',
+    desc:'长按或右键唤起',
+    className:'message-actions',
+    body:'<div class="action-preview">'+esc(preview)+'</div>'+
+      '<div class="action-grid">'+
+        '<button class="action-btn" type="button" data-msg-act="quote"><svg class="icon"><use href="#i-quote"/></svg>引用</button>'+
+        '<button class="action-btn" type="button" data-msg-act="copy"><svg class="icon"><use href="#i-copy"/></svg>复制</button>'+
+        '<button class="action-btn" type="button" data-msg-act="search"><svg class="icon"><use href="#i-search"/></svg>搜索</button>'+
+        '<button class="action-btn danger" type="button" data-msg-act="delete"><svg class="icon"><use href="#i-trash"/></svg>删除</button>'+
+      '</div>',
+    onMount(sheet){
+      $$('[data-msg-act]',sheet).forEach(btn=>{
+        btn.addEventListener('click',async()=>{
+          const act=btn.dataset.msgAct;
+          if(act==='quote'){
+            setComposerQuote({from:msg.from,text:messageActionText(msg)||'［消息］'});
+            closeSheet();
+          }else if(act==='copy'){
+            await copyPlainText(messageActionText(msg));
+            closeSheet();toast('已复制');
+          }else if(act==='search'){
+            closeSheet();
+            openChatSearch(messageActionText(msg).slice(0,20));
+          }else if(act==='delete'){
+            closeSheet();
+            const ok=await confirmDialog({title:'删除这条消息？',message:'删除后无法恢复，但不会影响其他聊天记录。',confirmText:'删除',danger:true});
+            if(!ok) return;
+            state.chat.messages=state.chat.messages.filter(m=>m.id!==id);
+            renderChat({scroll:'keep'});
+            renderStorageStats();
+            scheduleSave();
+            toast('消息已删除');
+          }
+        });
+      });
+    }
+  });
+}
+
+function openChatSearch(initial){
+  closeChatSearch();
+  const screen=document.createElement('section');
+  screen.className='screen search-screen show';
+  screen.id='chatSearchScreen';
+  screen.setAttribute('aria-label','搜索消息');
+  screen.innerHTML='<header class="screen-head">'+
+    '<button class="icon-btn" id="chatSearchBack" type="button" aria-label="返回聊天"><svg class="icon"><use href="#i-arrow-left"/></svg></button>'+
+    '<div class="screen-title"><div class="eyebrow">同心 · 搜索</div><h2>搜索消息</h2></div>'+
+    '<span class="head-spacer"></span></header>'+
+    '<div class="letter-tools"><div class="chat-search-input"><svg class="icon"><use href="#i-search"/></svg>'+
+    '<input id="chatSearchInput" type="search" placeholder="搜索聊天里的文字" autocomplete="off" aria-label="搜索消息"></div></div>'+
+    '<div class="search-results" id="chatSearchResults"></div>';
+  document.getElementById('overlayRoot').appendChild(screen);
+  const input=$('#chatSearchInput',screen);
+  const results=$('#chatSearchResults',screen);
+  const render=()=>{
+    const q=input.value.trim();
+    if(!q){
+      results.innerHTML='<div class="search-count">输入关键词，找回聊天里的一句话。</div>';
+      return;
+    }
+    const list=state.chat.messages.filter(m=>m.type!=='sticker'&&m.text&&m.text.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.ts-a.ts);
+    results.innerHTML='<div class="search-count">找到 '+list.length+' 条消息</div>'+
+      (list.length?list.map(m=>{
+        const who=m.from==='me'?state.profile.selfName:state.profile.mjName;
+        return '<button class="search-result" type="button" data-jump-msg="'+attr(m.id)+'">'+
+          '<span class="search-result-top"><b>'+esc(who)+'</b><time>'+esc(dayLabel(m.ts)+' '+formatTime(m.ts))+'</time></span>'+
+          '<span class="search-result-preview">'+highlight(oneLine(m.text,180),q)+'</span></button>';
+      }).join(''):'<div class="letter-empty"><span class="letter-mark"><svg class="icon" style="width:17px;height:17px"><use href="#i-search"/></svg></span><b>没有找到</b><p>换一个关键词试试。</p></div>');
+  };
+  input.value=initial||'';
+  input.addEventListener('input',render);
+  $('#chatSearchBack',screen).addEventListener('click',closeChatSearch);
+  results.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-jump-msg]');
+    if(!btn) return;
+    const id=btn.dataset.jumpMsg;
+    closeChatSearch();
+    setPage('chat');
+    setTimeout(()=>{
+      const target=document.getElementById('msg-'+id);
+      if(target){
+        target.scrollIntoView({block:'center',behavior:'smooth'});
+        target.classList.add('pulse');
+        setTimeout(()=>target.classList.remove('pulse'),1400);
+      }
+    },90);
+  });
+  render();
+  setTimeout(()=>input.focus(),180);
+}
+function closeChatSearch(){
+  const screen=document.getElementById('chatSearchScreen');
+  if(screen) screen.remove();
+}
+
+/* ---------- 表情与字卡选择 ---------- */
+function openStickerPicker(){
+  if(!state.stickers.length){
+    openSheet({title:'表情包',body:'<div class="empty-mini">还没有表情包。<br>去内容页添加喜欢的表情吧。</div>'+
+      '<button class="primary-btn wide" type="button" id="goAddSticker">去内容页添加</button>',
+      onMount(sheet){ $('#goAddSticker',sheet).addEventListener('click',()=>{closeSheet();setPage('content');}); }});
+    return;
+  }
+  openSheet({
+    title:'表情包',
+    desc:'点击直接发送',
+    body:'<div class="picker-sticky-wrap">'+state.stickers.map(s=>
+      '<button class="picker-sticker" type="button" data-send-sticker="'+attr(s.id)+'">'+
+      (s.kind==='image'?'<img src="'+attr(s.value)+'" alt="'+attr(s.name||'表情')+'">':'<span class="emoji">'+esc(s.value)+'</span>')+
+      '</button>').join('')+'</div><p class="picker-tip">表情只保存在本机</p>',
+    onMount(sheet){
+      $$('[data-send-sticker]',sheet).forEach(btn=>btn.addEventListener('click',()=>{
+        const sticker=getSticker(btn.dataset.sendSticker);
+        if(sticker) sendSticker(sticker);
+      }));
+    }
+  });
+}
+
+function buildCardPickerGroups(){
+  const groups=[];
+  if(state.cards.presetsEnabled&&PRESET_CARDS.length){
+    groups.push({id:'preset',name:'日常生活',items:PRESET_CARDS.map(text=>({id:'preset_'+text,text}))});
+  }
+  state.cards.groups.forEach(g=>{
+    const items=state.cards.items.filter(i=>i.group===g.id);
+    if(items.length) groups.push({id:g.id,name:g.name,items});
+  });
+  return groups;
+}
+
+function openCardPicker(){
+  const groups=buildCardPickerGroups();
+  if(!groups.length){
+    openSheet({title:'字卡',body:'<div class="empty-mini">还没有可用的字卡。<br>可以去内容页添加，或开启预设字卡。</div>'+
+      '<button class="primary-btn wide" type="button" id="goAddCards">去内容页设置</button>',
+      onMount(sheet){ $('#goAddCards',sheet).addEventListener('click',()=>{closeSheet();setPage('content');}); }});
+    return;
+  }
+  openSheet({
+    title:'字卡',
+    desc:'点击一张，放进输入框',
+    body:groups.map(g=>'<div class="picker-group"><h4>'+esc(g.name)+'<b>'+g.items.length+'</b></h4><div class="card-picks">'+
+      g.items.map(item=>'<button class="card-pick" type="button" data-pick-card="'+attr(item.text)+'">'+esc(item.text)+'</button>').join('')+
+      '</div></div>').join(''),
+    onMount(sheet){
+      $$('[data-pick-card]',sheet).forEach(btn=>btn.addEventListener('click',()=>{
+        const text=btn.dataset.pickCard||'';
+        const current=ui.messageInput.value;
+        ui.messageInput.value=current?(current.replace(/\s+$/,'')+'\n'+text):text;
+        autoGrowInput();
+        closeSheet();
+        ui.messageInput.focus();
+      }));
+    }
+  });
+}
+
+/* ---------- 字卡管理 ---------- */
+function manageCardsBody(selectedGroup){
+  const groups=state.cards.groups;
+  const target=groups.some(g=>g.id===selectedGroup)?selectedGroup:groups[0].id;
+  const groupOptions=groups.map(g=>'<option value="'+attr(g.id)+'"'+(g.id===target?' selected':'')+'>'+esc(g.name)+'</option>').join('');
+  const tags=groups.map(g=>{
+    const n=state.cards.items.filter(i=>i.group===g.id).length;
+    return '<span class="group-tag">'+esc(g.name)+'<i>'+n+'</i></span>';
+  }).join('');
+  const lists=groups.map(g=>{
+    const items=state.cards.items.filter(i=>i.group===g.id);
+    return '<div class="manage-group"><div class="manage-group-head"><b>'+esc(g.name)+'</b><span>'+items.length+' 条</span></div>'+
+      '<div class="manage-cards">'+(items.length?items.map(i=>
+        '<div class="manage-card"><span>'+esc(i.text)+'</span><button type="button" data-del-card="'+attr(i.id)+'" aria-label="删除字卡"><svg class="icon"><use href="#i-x"/></svg></button></div>'
+      ).join(''):'<div class="empty-mini" style="padding:8px">这一组还没有字卡</div>')+'</div></div>';
+  }).join('');
+  return '<div class="form-block"><h4>新增分组</h4><div class="form-inline">'+
+      '<input class="text-input" id="newGroupInput" maxlength="12" placeholder="例如：晚安、想念、日常">'+
+      '<button class="soft-btn" id="addGroupBtn" type="button">新建</button></div>'+
+      '<div class="group-add-row">'+tags+'</div></div>'+
+    '<div class="form-block"><h4>添加字卡</h4>'+
+      '<select class="select" id="cardTargetGroup" aria-label="选择分组">'+groupOptions+'</select>'+
+      '<textarea id="newCardsInput" placeholder="一行一条，例如：&#10;今天也辛苦了。&#10;早点休息，我在。"></textarea>'+
+      '<p class="helper">一次可以粘贴多条，每行会生成一张字卡。</p>'+
+      '<button class="soft-btn" id="addCardsSubmit" type="button" style="margin-top:7px">添加到分组</button></div>'+
+    '<div>'+lists+'</div>';
+}
+
+function openCardManager(selectedGroup){
+  openSheet({
+    title:'字卡设置',
+    desc:'一行一条，按组收好',
+    body:manageCardsBody(selectedGroup),
+    onMount(sheet){
+      const newGroup=$('#newGroupInput',sheet);
+      $('#addGroupBtn',sheet).addEventListener('click',()=>{
+        const name=newGroup.value.trim();
+        if(!name){ toast('先写下分组名字'); newGroup.focus(); return; }
+        if(state.cards.groups.some(g=>g.name===name)){ toast('这个分组已经存在'); return; }
+        const group={id:uid('g'),name:name.slice(0,16)};
+        state.cards.groups.push(group);
+        scheduleSave();
+        renderContent();
+        openCardManager(group.id);
+        toast('分组已创建');
+      });
+      newGroup.addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault();$('#addGroupBtn',sheet).click();} });
+      $('#addCardsSubmit',sheet).addEventListener('click',()=>{
+        const group=$('#cardTargetGroup',sheet).value;
+        const raw=$('#newCardsInput',sheet).value;
+        const lines=raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,100);
+        if(!lines.length){ toast('先写下一行字卡'); return; }
+        lines.forEach(text=>state.cards.items.push({id:uid('c'),text:text.slice(0,500),group}));
+        scheduleSave();
+        renderContent();
+        renderStorageStats();
+        openCardManager(group);
+        toast('已添加 '+lines.length+' 张字卡');
+      });
+      sheet.addEventListener('click',async e=>{
+        const del=e.target.closest('[data-del-card]');
+        if(!del) return;
+        state.cards.items=state.cards.items.filter(i=>i.id!==del.dataset.delCard);
+        scheduleSave();
+        renderContent();
+        renderStorageStats();
+        openCardManager(selectedGroup);
+        toast('字卡已删除');
+      });
+    }
+  });
+}
+
+function openPresetCards(){
+  openSheet({
+    title:'日常生活 · 预设字卡',
+    desc:'共 50 条，可在内容页整体开启或关闭',
+    body:'<div class="preset-card-list">'+PRESET_CARDS.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>',
+    onMount(sheet){}
+  });
+}
+
+/* ---------- mj 状态 ---------- */
+function moodSheetBody(editingId){
+  const moods=Array.isArray(state.profile.mjMoods)?state.profile.mjMoods:[];
+  const activeId=state.profile.mjMoodId;
+  const active=activeMoodText();
+  const rows=moods.map(m=>{
+    if(m.id===editingId){
+      return '<div class="mood-row editing"><input class="text-input mood-edit-input" id="moodEditInput" maxlength="40" value="'+attr(m.text)+'" aria-label="编辑他的状态">'+
+        '<button class="soft-btn" type="button" data-mood-save="'+attr(m.id)+'">保存</button>'+
+        '<button class="quiet-btn" type="button" data-mood-cancel>取消</button></div>';
+    }
+    const isActive=m.id===activeId;
+    return '<div class="mood-row'+(isActive?' active':'')+'">'+
+      '<button class="mood-main" type="button" data-mood-select="'+attr(m.id)+'" aria-pressed="'+(isActive?'true':'false')+'">'+
+        '<span class="mood-check"><svg class="icon"><use href="#i-check"/></svg></span><span>'+esc(m.text)+'</span>'+
+      '</button>'+
+      '<button class="mood-icon-btn" type="button" data-mood-edit="'+attr(m.id)+'" aria-label="编辑状态"><svg class="icon"><use href="#i-pen"/></svg></button>'+
+      '<button class="mood-icon-btn danger" type="button" data-mood-del="'+attr(m.id)+'" aria-label="删除状态"><svg class="icon"><use href="#i-x"/></svg></button>'+
+    '</div>';
+  }).join('');
+  return '<div class="mood-current"><span class="mood-current-label">当前生效</span>'+
+      '<div class="mood-preview'+(active?'':' empty')+'"><span class="presence-dot"></span><span>'+esc(active||'未设置状态')+'</span></div></div>'+
+    '<div class="manage-group"><div class="manage-group-head"><b>他的状态</b><span>'+moods.length+' 条</span></div>'+
+      (moods.length?'<div class="mood-list">'+rows+'</div>':'<div class="empty-mini">还没有状态，在下方添加一条吧。</div>')+
+      '<button class="mood-clear'+(activeId?'':' active')+'" type="button" data-mood-clear><span>不显示状态</span><span class="mood-clear-mark">'+(activeId?'':'已选择')+'</span></button>'+
+    '</div>'+
+    '<div class="form-block"><h4>添加状态</h4>'+
+      '<textarea id="newMoodsInput" maxlength="2000" placeholder="一行一条，例如：&#10;在听你说&#10;今天有点想你"></textarea>'+
+      '<p class="helper">一次可以粘贴多条，每行会生成一个状态。</p>'+
+      '<button class="soft-btn" id="addMoodsBtn" type="button" style="margin-top:7px">添加状态</button></div>';
+}
+
+function openMoodManager(editingId){
+  openSheet({
+    title:'mj 状态设置',
+    desc:'选择、编辑或删除他的状态',
+    body:moodSheetBody(editingId||''),
+    onMount(sheet){
+      const refresh=(nextEditing='')=>{
+        openMoodManager(nextEditing);
+      };
+      const changeMood=()=>{
+        renderMoodPreview();
+        updateHeaderStatus();
+        scheduleSave();
+      };
+      const addMoods=()=>{
+        const input=$('#newMoodsInput',sheet);
+        const lines=String(input.value||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,100);
+        if(!lines.length){ toast('先写下一个状态'); input.focus(); return; }
+        let added=0,duplicates=0;
+        lines.forEach(line=>{
+          const text=line.slice(0,40);
+          if(state.profile.mjMoods.some(m=>m.text===text)){ duplicates++; return; }
+          if(state.profile.mjMoods.length>=200){ return; }
+          state.profile.mjMoods.push({id:uid('mood'),text});
+          added++;
+        });
+        if(!added){
+          toast(duplicates?'这些状态已经存在了':'状态数量已满');
+          return;
+        }
+        changeMood();
+        refresh();
+        toast('已添加 '+added+' 个状态'+(duplicates?'，跳过 '+duplicates+' 个重复':''));
+      };
+      $('#addMoodsBtn',sheet).addEventListener('click',addMoods);
+      $('#newMoodsInput',sheet).addEventListener('keydown',e=>{
+        if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){ e.preventDefault(); addMoods(); }
+      });
+      const editInput=$('#moodEditInput',sheet);
+      if(editInput){ setTimeout(()=>{ editInput.focus(); editInput.select(); },80); }
+      sheet.addEventListener('click',e=>{
+        const select=e.target.closest('[data-mood-select]');
+        if(select){
+          state.profile.mjMoodId=select.dataset.moodSelect;
+          changeMood();
+          refresh();
+          toast('已切换他的状态');
+          return;
+        }
+        if(e.target.closest('[data-mood-clear]')){
+          if(!state.profile.mjMoodId){ toast('当前没有显示状态'); return; }
+          state.profile.mjMoodId='';
+          changeMood();
+          refresh();
+          toast('已隐藏他的状态');
+          return;
+        }
+        const edit=e.target.closest('[data-mood-edit]');
+        if(edit){ refresh(edit.dataset.moodEdit); return; }
+        const del=e.target.closest('[data-mood-del]');
+        if(del){
+          state.profile.mjMoods=state.profile.mjMoods.filter(m=>m.id!==del.dataset.moodDel);
+          if(state.profile.mjMoodId===del.dataset.moodDel) state.profile.mjMoodId='';
+          changeMood();
+          refresh();
+          toast('状态已删除');
+          return;
+        }
+        const save=e.target.closest('[data-mood-save]');
+        if(save){
+          const input=$('#moodEditInput',sheet);
+          const text=String(input.value||'').trim().slice(0,40);
+          if(!text){ toast('状态不能为空'); input.focus(); return; }
+          if(state.profile.mjMoods.some(m=>m.id!==save.dataset.moodSave&&m.text===text)){ toast('已经有这个状态了'); input.focus(); return; }
+          const mood=state.profile.mjMoods.find(m=>m.id===save.dataset.moodSave);
+          if(mood) mood.text=text;
+          changeMood();
+          refresh();
+          toast('状态已更新');
+          return;
+        }
+        if(e.target.closest('[data-mood-cancel]')){ refresh(); }
+      });
+      sheet.addEventListener('keydown',e=>{
+        if(e.key==='Enter'&&e.target.id==='moodEditInput'){ e.preventDefault(); $('#moodEditInput',sheet).parentElement.querySelector('[data-mood-save]').click(); }
+      });
+    }
+  });
+}
+
+/* ---------- 信箱交互 ---------- */
+function openLetters(){
+  activeLetterTab='all';
+  letterQuery='';
+  ui.letterSearchInput.value='';
+  ui.lettersScreen.classList.add('show');
+  renderLetters();
+}
+function closeLetters(){
+  ui.letterComposeScreen.classList.remove('show');
+  ui.letterDetailScreen.classList.remove('show');
+  ui.lettersScreen.classList.remove('show');
+}
+function updateComposeDelayTip(){
+  const delay=state.letterCfg.delay;
+  ui.composeDelayTip.textContent=delay<=0
+    ?'寄出后，他很快就会读完并回信。'
+    :'寄出后，他大约会在 '+formatDelay(delay)+'后回信。';
+}
+function openLetterCompose(prefillTitle){
+  letterReplyContext=prefillTitle||null;
+  ui.letterTitleInput.value=prefillTitle||'';
+  ui.letterBodyInput.value='';
+  ui.letterDetailScreen.classList.remove('show');
+  ui.letterComposeScreen.classList.add('show');
+  updateComposeDelayTip();
+  setTimeout(()=>{
+    if(!prefillTitle) ui.letterTitleInput.focus();
+    else ui.letterBodyInput.focus();
+  },220);
+}
+function sendLetter(){
+  const body=ui.letterBodyInput.value.trim();
+  if(!body){ toast('先写下想对他说的话'); ui.letterBodyInput.focus(); return; }
+  const title=ui.letterTitleInput.value.trim()||'写给他的信';
+  const now=Date.now();
+  const cfg=state.letterCfg;
+  state.letters.items.push({
+    id:uid('l'),from:'me',title:title.slice(0,80),body,ts:now,read:true
+  });
+  cfg.pending.push({
+    id:uid('lp'),due:now+Math.max(0,Number(cfg.delay)||0)*1000,
+    count:clamp(Number(cfg.count)||3,1,60),refTitle:title.slice(0,32)
+  });
+  activeLetterTab='out';
+  ui.letterComposeScreen.classList.remove('show');
+  renderLetters();
+  updateEnvelopeBadge();
+  renderStorageStats();
+  syncScheduleHints();
+  saveNowSafe();
+  toast(cfg.delay<=0?'信已寄出，他正在读。':'信已寄出，'+formatDelay(cfg.delay)+'后他会回信',true);
+}
+
+/* ---------- 图片与资料 ---------- */
+async function addStickers(){
+  const files=await pickFile({accept:'image/*',multiple:true});
+  if(!files) return;
+  let added=0;
+  for(const file of files.slice(0,20)){
+    try{
+      const data=await compressImage(file,360,.9,false);
+      const base=file.name.replace(/\.[^.]+$/,'').slice(0,20)||'表情';
+      state.stickers.push({id:uid('st'),kind:'image',value:data,name:base});
+      added++;
+    }catch(err){}
+  }
+  if(!added){ toast('没有可添加的图片'); return; }
+  renderContent();
+  renderStorageStats();
+  renderSettings();
+  saveNowSafe();
+  toast('已添加 '+added+' 个表情');
+}
+
+async function uploadAvatar(which){
+  const files=await pickFile({accept:'image/*'});
+  if(!files||!files[0]) return;
+  try{
+    const data=await compressImage(files[0],260,.9,false);
+    if(which==='self') state.profile.selfAvatar=data;
+    else state.profile.mjAvatar=data;
+    applyProfile();
+    renderChat({scroll:'keep'});
+    if(ui.lettersScreen.classList.contains('show')) renderLetters();
+    saveNowSafe();
+    toast(which==='self'?'自己的头像已更新':'他的头像已更新');
+  }catch(err){ toast('头像读取失败'); }
+}
+
+function removeAvatar(which){
+  if(which==='self') state.profile.selfAvatar='';
+  else state.profile.mjAvatar='';
+  applyProfile();
+  renderChat({scroll:'keep'});
+  if(ui.lettersScreen.classList.contains('show')) renderLetters();
+  saveNowSafe();
+  toast('头像已清除');
+}
+
+async function uploadBackground(type){
+  const files=await pickFile({accept:'image/*'});
+  if(!files||!files[0]) return;
+  try{
+    const data=await compressImage(files[0],1600,.8,true);
+    if(type==='wallpaper'){
+      state.theme.customWallpaper=data;
+      state.theme.wallpaper='custom';
+    }else{
+      state.theme.customChatBg=data;
+      state.theme.chatBg='custom';
+    }
+    applyTheme();
+    renderSettings();
+    renderChat({scroll:'keep'});
+    saveNowSafe();
+    toast(type==='wallpaper'?'主界面壁纸已更换':'聊天背景已更换');
+  }catch(err){ toast('背景图片读取失败'); }
+}
+
+/* ---------- 备份与恢复 ---------- */
+function exportBackup(){
+  try{
+    const payload={
+      app:'同心',kind:'backup',version:4,
+      exportedAt:new Date().toISOString(),
+      data:state
+    };
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=safeFileName();
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1200);
+    toast('备份文件已导出',true);
+  }catch(err){ toast('导出失败，请稍后再试'); }
+}
+
+function readAsText(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result||''));
+    reader.onerror=()=>reject(reader.error||new Error('read failed'));
+    reader.readAsText(file);
+  });
+}
+
+async function importBackup(){
+  const files=await pickFile({accept:'.json,application/json'});
+  if(!files||!files[0]) return;
+  let parsed=null;
+  try{
+    const text=await readAsText(files[0]);
+    parsed=JSON.parse(text);
+  }catch(err){ toast('备份文件无法读取'); return; }
+  const data=parsed&&parsed.data?parsed.data:parsed;
+  if(!data||typeof data!=='object'||!data.chat||!Array.isArray(data.chat.messages)){
+    toast('这似乎不是同心的备份文件'); return;
+  }
+  const ok=await confirmDialog({
+    title:'导入这份备份？',
+    message:'当前聊天、信件、字卡与设置会被备份中的内容替换。导入前可以先导出一份现在的备份。',
+    confirmText:'导入并替换',
+    danger:true
+  });
+  if(!ok) return;
+  state=hydrate(data);
+  closeAllOverlays();
+  applyTheme();
+  applyProfile();
+  syncProfileInputs();
+  renderChat({scroll:'bottom'});
+  renderContent();
+  renderSettings();
+  updateEnvelopeBadge();
+  renderLetters();
+  initKeepAlive();
+  currentPage='chat';
+  setPage('chat',true);
+  await persistNow();
+  toast('备份已恢复',true);
+}
+
+async function clearAllData(){
+  const ok=await confirmDialog({
+    title:'清空全部数据？',
+    message:'聊天记录、信件、字卡、表情和所有设置都会被清除。\n这个操作无法撤回，建议先导出备份。',
+    confirmText:'全部清空',
+    danger:true
+  });
+  if(!ok) return;
+  state=freshState();
+  closeAllOverlays();
+  applyTheme();
+  applyProfile();
+  syncProfileInputs();
+  setComposerQuote(null);
+  renderChat({scroll:'bottom'});
+  renderContent();
+  renderSettings();
+  updateEnvelopeBadge();
+  renderLetters();
+  initKeepAlive();
+  setPage('chat',true);
+  await persistNow();
+  toast('已回到最初的样子',true);
+}
+
+function closeAllOverlays(){
+  closeSheet();
+  closeChatSearch();
+  closeConfirm(false);
+  if(ui.lettersScreen){
+    ui.letterComposeScreen.classList.remove('show');
+    ui.letterDetailScreen.classList.remove('show');
+    ui.lettersScreen.classList.remove('show');
+  }
+}
+
+/* ---------- 页面切换 ---------- */
+function setPage(page,force){
+  if(!['chat','content','settings'].includes(page)) return;
+  currentPage=page;
+  ui.pages.forEach(p=>p.classList.toggle('active',p.dataset.page===page));
+  ui.tabButtons.forEach(btn=>{
+    const active=btn.dataset.nav===page;
+    btn.classList.toggle('active',active);
+    if(active) btn.setAttribute('aria-current','page');
+    else btn.removeAttribute('aria-current');
+  });
+  if(page==='chat'){
+    renderChat({scroll:force?'bottom':'keep'});
+    if(force) scrollChat(true);
+  }else if(page==='content'){
+    renderContent();
+    requestAnimationFrame(()=>{ ui.contentPage.scrollTop=0; });
+  }else{
+    renderSettings();
+    renderStorageStats();
+    requestAnimationFrame(()=>{ ui.settingsPage.scrollTop=0; });
+  }
+  document.title='同心';
+}
+
+function saveNowSafe(){
+  persistNow();
+}
+
+/* ---------- 事件绑定 ---------- */
+function wireEvents(){
+  ui.tabButtons.forEach(btn=>btn.addEventListener('click',()=>setPage(btn.dataset.nav)));
+  ui.chatSettingsBtn.addEventListener('click',()=>setPage('settings'));
+
+  ui.sendBtn.addEventListener('click',sendChatMessage);
+  ui.messageInput.addEventListener('input',()=>{autoGrowInput();updateHeaderStatus();});
+  ui.messageInput.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+      e.preventDefault();
+      sendChatMessage();
+    }
+  });
+  ui.quoteClose.addEventListener('click',()=>setComposerQuote(null));
+  ui.openLettersBtn.addEventListener('click',openLetters);
+  ui.openStickersBtn.addEventListener('click',openStickerPicker);
+
+  /* 信箱 */
+  $('#lettersBackBtn').addEventListener('click',closeLetters);
+  $('#letterComposeTop').addEventListener('click',()=>openLetterCompose(''));
+  $('#letterComposeBtn').addEventListener('click',()=>openLetterCompose(''));
+  $('#letterComposeBack').addEventListener('click',()=>ui.letterComposeScreen.classList.remove('show'));
+  $('#sendLetterBtn').addEventListener('click',sendLetter);
+  $('#letterDetailBack').addEventListener('click',()=>ui.letterDetailScreen.classList.remove('show'));
+  $('#letterDetailReply').addEventListener('click',()=>{
+    const letter=state.letters.items.find(l=>l.id===currentLetterId);
+    if(!letter) return;
+    const title=letter.title?('回信：'+letter.title.slice(0,30)):'';
+    openLetterCompose(title);
+  });
+  ui.letterSearchInput.addEventListener('input',()=>{
+    letterQuery=ui.letterSearchInput.value;
+    renderLetters();
+  });
+  $('#letterSearchClear').addEventListener('click',()=>{
+    letterQuery='';
+    ui.letterSearchInput.value='';
+    ui.letterSearchInput.focus();
+    renderLetters();
+  });
+  $$('.letter-tab').forEach(tab=>tab.addEventListener('click',()=>{
+    activeLetterTab=tab.dataset.letterTab;
+    renderLetters();
+  }));
+  ui.letterList.addEventListener('click',e=>{
+    const item=e.target.closest('[data-letter-id]');
+    if(item) openLetterDetail(item.dataset.letterId);
+  });
+
+  /* 内容页 */
+  ui.addStickerTop.addEventListener('click',addStickers);
+  ui.presetCardsSwitch.addEventListener('click',()=>{
+    state.cards.presetsEnabled=!state.cards.presetsEnabled;
+    syncContentControls();
+    renderStorageStats();
+    scheduleSave();
+    toast(state.cards.presetsEnabled?'预设字卡已开启':'预设字卡已关闭');
+  });
+  ui.manageCardsBtn.addEventListener('click',()=>openCardManager(state.cards.groups[0].id));
+  ui.addCardsBtn.addEventListener('click',()=>openCardManager(state.cards.groups[0].id));
+  ui.previewPresetCards.addEventListener('click',openPresetCards);
+  ui.letterDelaySelect.addEventListener('change',()=>{
+    state.letterCfg.delay=Number(ui.letterDelaySelect.value)||0;
+    updateComposeDelayTip();
+    syncContentControls();
+    syncScheduleHints();
+    scheduleSave();
+  });
+  ui.letterProactiveSwitch.addEventListener('click',()=>{
+    const cfg=state.letterCfg;
+    cfg.proactive=!cfg.proactive;
+    cfg.nextProactiveAt=cfg.proactive?Date.now()+cfg.proactiveEvery*1000:0;
+    syncContentControls();
+    syncScheduleHints();
+    scheduleSave();
+    toast(cfg.proactive?'他会偶尔主动寄信':'主动寄信已关闭');
+  });
+  ui.letterProactiveEvery.addEventListener('change',()=>{
+    const cfg=state.letterCfg;
+    cfg.proactiveEvery=Number(ui.letterProactiveEvery.value)||1800;
+    if(cfg.proactive) cfg.nextProactiveAt=Date.now()+cfg.proactiveEvery*1000;
+    syncScheduleHints();
+    scheduleSave();
+  });
+  const applyLetterCount=(value)=>{
+    const n=clamp(Math.round(Number(value)||1),1,60);
+    state.letterCfg.count=n;
+    ui.letterCountRange.value=String(n);
+    ui.letterCountNumber.value=String(n);
+    ui.letterCountBadge.textContent=n+' 条';
+    syncRangeFill(ui.letterCountRange);
+    scheduleSave();
+  };
+  ui.letterCountRange.addEventListener('input',()=>applyLetterCount(ui.letterCountRange.value));
+  ui.letterCountNumber.addEventListener('input',()=>applyLetterCount(ui.letterCountNumber.value));
+  ui.letterCountNumber.addEventListener('blur',()=>{
+    ui.letterCountNumber.value=String(state.letterCfg.count);
+  });
+
+  /* 自动回复 */
+  ui.autoEnabledSwitch.addEventListener('click',()=>{
+    state.auto.enabled=!state.auto.enabled;
+    if(!state.auto.enabled){
+      state.chat.pending=[];
+      state.auto.nextProactiveAt=0;
+    }else if(state.auto.proactive){
+      state.auto.nextProactiveAt=Date.now()+state.auto.proactiveEvery*1000;
+    }
+    ui.autoEnabledSwitch.setAttribute('aria-checked',state.auto.enabled?'true':'false');
+    renderChat({scroll:'keep'});
+    syncScheduleHints();
+    scheduleSave();
+    toast(state.auto.enabled?'自动回复已开启':'自动回复已关闭');
+  });
+  ui.autoDelaySelect.addEventListener('change',()=>{
+    state.auto.delay=clamp(Number(ui.autoDelaySelect.value)||3,1,60);
+    syncScheduleHints();
+    scheduleSave();
+  });
+  ui.autoCountSelect.addEventListener('change',()=>{
+    state.auto.count=ui.autoCountSelect.value;
+    syncScheduleHints();
+    scheduleSave();
+  });
+  ui.autoProactiveSwitch.addEventListener('click',()=>{
+    state.auto.proactive=!state.auto.proactive;
+    state.auto.nextProactiveAt=state.auto.proactive?Date.now()+state.auto.proactiveEvery*1000:0;
+    ui.autoProactiveSwitch.setAttribute('aria-checked',state.auto.proactive?'true':'false');
+    ui.autoProactiveEvery.classList.toggle('hide',!state.auto.proactive);
+    syncScheduleHints();
+    scheduleSave();
+    toast(state.auto.proactive?'他会主动来找你':'主动消息已关闭');
+  });
+  ui.autoProactiveEvery.addEventListener('change',()=>{
+    state.auto.proactiveEvery=Number(ui.autoProactiveEvery.value)||180;
+    if(state.auto.proactive) state.auto.nextProactiveAt=Date.now()+state.auto.proactiveEvery*1000;
+    syncScheduleHints();
+    scheduleSave();
+  });
+  ui.readReceiptSwitch.addEventListener('click',()=>{
+    state.auto.readReceipt=!state.auto.readReceipt;
+    ui.readReceiptSwitch.setAttribute('aria-checked',state.auto.readReceipt?'true':'false');
+    renderChat({scroll:'keep'});
+    scheduleSave();
+  });
+  ui.autoNotifySwitch.addEventListener('click',async()=>{
+    if(state.auto.notify){
+      state.auto.notify=false;
+      syncNotificationUI();
+      scheduleSave();
+      toast('后台消息推送已关闭');
+    }else{
+      await enablePushNotifications();
+    }
+  });
+  ui.notifyPermissionBtn.addEventListener('click',()=>{ enablePushNotifications(); });
+  ui.keepAliveSwitch.addEventListener('click',()=>{ setKeepAlive(!state.auto.keepAlive); });
+
+  /* 存储 */
+  $('#exportBackupBtn').addEventListener('click',exportBackup);
+  $('#importBackupBtn').addEventListener('click',importBackup);
+  $('#saveNowBtn').addEventListener('click',async()=>{
+    await persistNow();
+    toast('已保存到本机');
+  });
+  $('#clearDataBtn').addEventListener('click',clearAllData);
+
+  /* 个人 */
+  const bindNameInput=(input,key,fallback)=>{
+    input.addEventListener('input',()=>{
+      state.profile[key]=input.value;
+      if(key==='mjName'){
+        ui.chatName.textContent=input.value||fallback;
+        ui.composeToName.textContent=input.value||fallback;
+      }
+      scheduleSave();
+    });
+    input.addEventListener('blur',()=>{
+      const value=input.value.trim()||fallback;
+      state.profile[key]=value;
+      input.value=value;
+      applyProfile();
+      renderChat({scroll:'keep'});
+      if(ui.lettersScreen.classList.contains('show')) renderLetters();
+      scheduleSave();
+    });
+  };
+  bindNameInput(ui.selfNameInput,'selfName','我');
+  bindNameInput(ui.mjNameInput,'mjName','mj');
+  $('#selfAvatarUpload').addEventListener('click',()=>uploadAvatar('self'));
+  $('#mjAvatarUpload').addEventListener('click',()=>uploadAvatar('mj'));
+  $('#selfAvatarRemove').addEventListener('click',()=>removeAvatar('self'));
+  $('#mjAvatarRemove').addEventListener('click',()=>removeAvatar('mj'));
+  ui.manageMoodsBtn.addEventListener('click',()=>openMoodManager(''));
+
+  /* 美化 */
+  $$('button',ui.iconWeightSegmented).forEach(btn=>btn.addEventListener('click',()=>{
+    state.theme.iconWeight=Number(btn.dataset.weight)||1.7;
+    applyTheme();
+    renderSettings();
+    scheduleSave();
+  }));
+  ui.wallpaperGrid.addEventListener('click',async e=>{
+    const btn=e.target.closest('[data-wallpaper]');
+    if(!btn) return;
+    const id=btn.dataset.wallpaper;
+    if(id==='custom'&&!state.theme.customWallpaper){ await uploadBackground('wallpaper'); return; }
+    state.theme.wallpaper=id;
+    applyTheme();
+    renderSettings();
+    scheduleSave();
+  });
+  ui.chatBgGrid.addEventListener('click',async e=>{
+    const btn=e.target.closest('[data-chatbg]');
+    if(!btn) return;
+    const id=btn.dataset.chatbg;
+    if(id==='custom'&&!state.theme.customChatBg){ await uploadBackground('chat'); return; }
+    state.theme.chatBg=id;
+    applyTheme();
+    renderSettings();
+    scheduleSave();
+  });
+  $('#uploadWallpaperBtn').addEventListener('click',()=>uploadBackground('wallpaper'));
+  $('#uploadChatBgBtn').addEventListener('click',()=>uploadBackground('chat'));
+  ui.mainFontRange.addEventListener('input',()=>{
+    state.theme.mainFont=clamp(Number(ui.mainFontRange.value)||12,10,15);
+    ui.mainFontValue.textContent=state.theme.mainFont+'px';
+    applyTheme();
+    scheduleSave();
+  });
+  ui.chatFontRange.addEventListener('input',()=>{
+    state.theme.chatFont=clamp(Number(ui.chatFontRange.value)||12.5,10,16);
+    ui.chatFontValue.textContent=state.theme.chatFont+'px';
+    applyTheme();
+    scheduleSave();
+  });
+
+  document.addEventListener('click',handleGlobalClick);
+  bindChatGestures();
+  document.addEventListener('keydown',handleEscape);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&state) persistNow();
+    if(!document.hidden&&state) syncNotificationUI();
+  });
+  window.addEventListener('pagehide',()=>{ if(state) persistNow(); });
+}
+
+/* ---------- 全局点击 ---------- */
+function handleGlobalClick(e){
+  const closeTarget=e.target.closest('[data-close-sheet]');
+  if(closeTarget){ closeSheet(); return; }
+
+  const stickerDel=e.target.closest('[data-sticker-del]');
+  if(stickerDel){
+    state.stickers=state.stickers.filter(s=>s.id!==stickerDel.dataset.stickerDel);
+    renderContent();
+    renderStorageStats();
+    renderSettings();
+    scheduleSave();
+    toast('表情已删除');
+    return;
+  }
+  if(e.target.closest('#stickerAddTile')){
+    addStickers();
+    return;
+  }
+  const cardGroup=e.target.closest('[data-open-card-group]');
+  if(cardGroup){
+    openCardManager(cardGroup.dataset.openCardGroup);
+    return;
+  }
+  if(e.target.closest('#chipAddCards')){
+    openCardManager(state.cards.groups[0].id);
+    setTimeout(()=>{
+      const input=document.getElementById('newGroupInput');
+      if(input) input.focus();
+    },220);
+    return;
+  }
+  const colorBtn=e.target.closest('[data-color-type]');
+  if(colorBtn){
+    const type=colorBtn.dataset.colorType;
+    const color=colorBtn.dataset.color;
+    if(type==='accent') state.theme.accent=color;
+    if(type==='icon') state.theme.icon=color;
+    applyTheme();
+    renderSettings();
+    scheduleSave();
+    return;
+  }
+}
+
+/* ---------- 长按 / 右键 ---------- */
+function bindChatGestures(){
+  const stream=ui.chatStream;
+  if(!stream||stream.dataset.gestures==='1') return;
+  stream.dataset.gestures='1';
+  const clearPress=()=>{
+    clearTimeout(longPressTimer);
+    longPressTimer=null;
+    longPressStart=null;
+  };
+  stream.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0) return;
+    const row=e.target.closest('.msg-row[data-msg-id]');
+    if(!row) return;
+    clearPress();
+    longPressStart={x:e.clientX,y:e.clientY,id:row.dataset.msgId};
+    longPressTimer=setTimeout(()=>{
+      const info=longPressStart;
+      longPressTimer=null;longPressStart=null;
+      if(!info) return;
+      if(navigator.vibrate) navigator.vibrate(8);
+      openMessageActions(info.id);
+    },520);
+  });
+  stream.addEventListener('pointermove',e=>{
+    if(!longPressStart) return;
+    const dx=Math.abs(e.clientX-longPressStart.x);
+    const dy=Math.abs(e.clientY-longPressStart.y);
+    if(dx>9||dy>9) clearPress();
+  });
+  stream.addEventListener('pointerup',clearPress);
+  stream.addEventListener('pointercancel',clearPress);
+  stream.addEventListener('scroll',clearPress,{passive:true});
+  stream.addEventListener('contextmenu',e=>{
+    const row=e.target.closest('.msg-row[data-msg-id]');
+    if(!row) return;
+    e.preventDefault();
+    clearPress();
+    openMessageActions(row.dataset.msgId);
+  });
+}
+
+/* ---------- 键盘 ---------- */
+function handleEscape(e){
+  if(e.key!=='Escape') return;
+  if(document.getElementById('confirmLayer')){ closeConfirm(false); return; }
+  if(document.getElementById('sheetLayer')){ closeSheet(); return; }
+  if(document.getElementById('chatSearchScreen')){ closeChatSearch(); return; }
+  if(ui.letterComposeScreen.classList.contains('show')){ ui.letterComposeScreen.classList.remove('show'); return; }
+  if(ui.letterDetailScreen.classList.contains('show')){ ui.letterDetailScreen.classList.remove('show'); return; }
+  if(ui.lettersScreen.classList.contains('show')){ closeLetters(); return; }
+}
+
+/* ---------- 启动 ---------- */
+async function init(){
+  cacheUI();
+  try{
+    state=await loadPersistedState();
+  }catch(err){
+    state=freshState();
+    storageMode='local';
+  }
+  applyTheme();
+  applyProfile();
+  syncProfileInputs();
+  updateEnvelopeBadge();
+  renderChat({scroll:'bottom'});
+  renderContent();
+  renderSettings();
+  syncNotificationUI();
+  renderStorageStats();
+  renderLetters();
+  wireEvents();
+  renderMoodPreview();
+  updateHeaderStatus();
+  initKeepAlive();
+  setPage('chat',true);
+  setTimeout(tickTimers,320);
+  setInterval(tickTimers,480);
+  setTimeout(()=>{ if(db) persistNow(); },1000);
+}
+
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',init,{once:true});
+}else{
+  init();
+}
+
+})();
+</script>
+</body>
+</html>
