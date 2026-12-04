@@ -1249,16 +1249,8 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
                 <span class="setting-desc">发出消息后，他稍等一会儿再回复</span>
               </div>
               <div class="setting-control">
-                <select class="select" id="autoDelaySelect" aria-label="普通回复延迟">
-                  <option value="1">1 秒</option>
-                  <option value="2">2 秒</option>
-                  <option value="3">3 秒</option>
-                  <option value="5">5 秒</option>
-                  <option value="8">8 秒</option>
-                  <option value="15">15 秒</option>
-                  <option value="30">30 秒</option>
-                  <option value="60">1 分钟</option>
-                </select>
+                <input class="number-input" id="autoDelaySelect" type="number" min="1" step="1" inputmode="numeric" aria-label="普通回复延迟（秒）" style="width:76px">
+                <span style="font-size:10px;color:var(--muted)">秒</span>
               </div>
             </div>
             <div class="setting-row">
@@ -2071,7 +2063,7 @@ function hydrate(raw){
   safe.chat.readAt=Number(chatRaw.readAt)||0;
 
   safe.auto={...base.auto,...(src.auto||{})};
-  safe.auto.delay=clamp(Number(safe.auto.delay)||3,1,60);
+  safe.auto.delay=Math.max(1,Math.floor(Number(safe.auto.delay)||3));
   const modes=['1','1-2','1-3','1-4','1-5'];
   safe.auto.count=modes.includes(safe.auto.count)?safe.auto.count:'1-2';
   safe.auto.proactive=!!safe.auto.proactive;
@@ -2912,7 +2904,7 @@ function renderSettings(){
   ui.autoEnabledSwitch.setAttribute('aria-checked',auto.enabled?'true':'false');
   ui.autoProactiveSwitch.setAttribute('aria-checked',auto.proactive?'true':'false');
   ui.readReceiptSwitch.setAttribute('aria-checked',auto.readReceipt?'true':'false');
-  setSelectValue(ui.autoDelaySelect,auto.delay,' 秒');
+  ui.autoDelaySelect.value=auto.delay;
   setSelectValue(ui.autoCountSelect,auto.count);
   setSelectValue(ui.autoProactiveEvery,auto.proactiveEvery,' 秒');
   ui.autoProactiveEvery.classList.toggle('hide',!auto.proactive);
@@ -4056,7 +4048,8 @@ function wireEvents(){
     toast(state.auto.enabled?'自动回复已开启':'自动回复已关闭');
   });
   ui.autoDelaySelect.addEventListener('change',()=>{
-    state.auto.delay=clamp(Number(ui.autoDelaySelect.value)||3,1,60);
+    state.auto.delay=Math.max(1,Math.floor(Number(ui.autoDelaySelect.value)||3));
+    ui.autoDelaySelect.value=state.auto.delay;
     syncScheduleHints();
     scheduleSave();
   });
