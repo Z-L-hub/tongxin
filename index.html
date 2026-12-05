@@ -1043,6 +1043,7 @@ input[type="range"]::-moz-range-thumb{
 }
 #newCardsInput{height:104px;min-height:104px;max-height:104px;resize:none;overflow-y:auto}
 #newMoodsInput{height:104px;min-height:104px;max-height:104px;resize:none;overflow-y:auto}
+#bubbleCssInput{width:100%;height:104px;min-height:104px;max-height:104px;resize:none;overflow-y:auto;border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px 8px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:9.5px;line-height:1.55;color:var(--ink)}
 .card-manage-actions{display:flex;align-items:center;gap:7px;margin-top:7px}
 .card-manage-actions .soft-btn,.card-manage-actions .ghost-btn{height:29px;font-size:9.5px}
 .form-block .select{height:28px;font-size:10px;max-width:145px}
@@ -1661,6 +1662,13 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
               </div>
             </div>
             <div class="setting-row" style="display:block;padding-top:9px">
+              <div class="setting-copy" style="margin-bottom:8px">
+                <span class="setting-name">气泡自定义 CSS</span>
+                <span class="setting-desc">直接写 CSS 规则，如 .bubble{...} 或 .msg-row.me .bubble{...}，优先级最高；留空不生效</span>
+              </div>
+              <textarea id="bubbleCssInput" placeholder=".bubble{ box-shadow:0 4px 14px rgba(0,0,0,.12); }"></textarea>
+            </div>
+            <div class="setting-row" style="display:block;padding-top:9px">
               <div class="font-row">
                 <div class="font-copy"><b>主界面字号</b><span>内容与设置</span></div>
                 <div class="font-slider">
@@ -2192,7 +2200,7 @@ function freshState(){
     theme:{
       accent:DEFAULT_ACCENT,icon:DEFAULT_ICON,iconWeight:1.7,
       wallpaper:'white',chatBg:'white',
-      bubblePreset:'classic',bubbleHisBg:'',bubbleMyBg:'',bubbleRadius:'',
+      bubblePreset:'classic',bubbleHisBg:'',bubbleMyBg:'',bubbleRadius:'',bubbleCustomCss:'',
       mainFont:12,chatFont:12.5,
       customWallpaper:'',customChatBg:''
     },
@@ -2274,6 +2282,7 @@ function hydrate(raw){
   safe.theme.bubbleMyBg=/^#[0-9a-f]{6}$/i.test(safe.theme.bubbleMyBg)?safe.theme.bubbleMyBg:'';
   const br=Number(safe.theme.bubbleRadius);
   safe.theme.bubbleRadius=(safe.theme.bubbleRadius!==''&&!isNaN(br))?String(clamp(br,0,40)):'';
+  safe.theme.bubbleCustomCss=sanitizeBubbleCss(safe.theme.bubbleCustomCss);
 
   const chatRaw=(src.chat&&typeof src.chat==='object')?src.chat:{};
   safe.chat={...base.chat,...chatRaw};
@@ -2686,6 +2695,7 @@ function cacheUI(){
   ui.bubbleHisColor=document.getElementById('bubbleHisColor');
   ui.bubbleMyColor=document.getElementById('bubbleMyColor');
   ui.bubbleRadiusInput=document.getElementById('bubbleRadiusInput');
+  ui.bubbleCssInput=document.getElementById('bubbleCssInput');
   ui.mainFontRange=document.getElementById('mainFontRange');
   ui.chatFontRange=document.getElementById('chatFontRange');
   ui.mainFontValue=document.getElementById('mainFontValue');
@@ -2727,6 +2737,9 @@ function getBubbleValues(presetId){
   return {hisBg,hisColor,hisRadius,myBg,myColor,myRadius};
 }
 function resolveBubble(){ return getBubbleValues(state.theme.bubblePreset); }
+function sanitizeBubbleCss(value){
+  return String(value==null?'':value).replace(/<\/?style/gi,'').replace(/<\/?script/gi,'').slice(0,8000);
+}
 function applyTheme(){
   const t=state.theme;
   const root=document.documentElement;
@@ -2762,6 +2775,9 @@ function applyTheme(){
   root.style.setProperty('--bubble-my-bg',bv.myBg);
   root.style.setProperty('--bubble-my-color',bv.myColor);
   root.style.setProperty('--bubble-my-radius',bv.myRadius);
+  let cssEl=document.getElementById('bubbleCustomCssStyle');
+  if(!cssEl){ cssEl=document.createElement('style'); cssEl.id='bubbleCustomCssStyle'; document.head.appendChild(cssEl); }
+  cssEl.textContent=sanitizeBubbleCss(t.bubbleCustomCss);
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta) meta.setAttribute('content',t.accent==='#ffffff'?'#ffffff':accent);
   syncRangeFill(ui.mainFontRange);
@@ -3676,6 +3692,7 @@ function renderSettings(){
     ui.bubbleMyColor.value=/^#[0-9a-f]{6}$/i.test(state.theme.bubbleMyBg)?state.theme.bubbleMyBg:'#ff7a9c';
     if(document.activeElement!==ui.bubbleRadiusInput) ui.bubbleRadiusInput.value=state.theme.bubbleRadius;
   }
+  if(ui.bubbleCssInput&&document.activeElement!==ui.bubbleCssInput) ui.bubbleCssInput.value=state.theme.bubbleCustomCss||'';
   ui.mainFontRange.value=String(state.theme.mainFont);
   ui.chatFontRange.value=String(state.theme.chatFont);
   ui.mainFontValue.textContent=state.theme.mainFont+'px';
@@ -5446,6 +5463,10 @@ function wireEvents(){
     const raw=ui.bubbleRadiusInput.value.trim();
     state.theme.bubbleRadius=(raw!==''&&!isNaN(Number(raw)))?String(clamp(Number(raw),0,40)):'';
     applyTheme(); renderBubbleGrid(); scheduleSave();
+  });
+  if(ui.bubbleCssInput) ui.bubbleCssInput.addEventListener('input',()=>{
+    state.theme.bubbleCustomCss=sanitizeBubbleCss(ui.bubbleCssInput.value);
+    applyTheme(); scheduleSave();
   });
   $('#uploadWallpaperBtn').addEventListener('click',()=>uploadBackground('wallpaper'));
   $('#uploadChatBgBtn').addEventListener('click',()=>uploadBackground('chat'));
