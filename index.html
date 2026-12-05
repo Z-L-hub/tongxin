@@ -1029,6 +1029,7 @@ input[type="range"]::-moz-range-thumb{
   width:100%;min-height:62px;border:1px solid var(--line);border-radius:8px;background:#fff;
   padding:7px 8px;font-size:10.5px;line-height:1.6;resize:vertical;
 }
+#newCardsInput{height:104px;min-height:104px;max-height:104px;resize:none;overflow-y:auto}
 .form-block .select{height:28px;font-size:10px;max-width:145px}
 .form-block .helper{margin:5px 0 0;color:var(--faint);font-size:8.5px;line-height:1.5}
 .manage-group{margin-bottom:15px}
@@ -4440,7 +4441,7 @@ function manageCardsBody(selectedGroup){
     '<div class="form-block"><h4>添加字卡</h4>'+
       '<select class="select" id="cardTargetGroup" aria-label="选择分组">'+groupOptions+'</select>'+
       '<textarea id="newCardsInput" placeholder="一行一条，例如：&#10;今天也辛苦了。&#10;早点休息，我在。"></textarea>'+
-      '<p class="helper">一次可以粘贴多条，每行会生成一张字卡。</p>'+
+      '<p class="helper">一次可以粘贴多条，每行会生成一张字卡，单次最多 800 条。</p>'+
       '<button class="soft-btn" id="addCardsSubmit" type="button" style="margin-top:7px">添加到分组</button></div>'+
     '<div>'+lists+'</div>';
 }
@@ -4467,7 +4468,7 @@ function openCardManager(selectedGroup){
       $('#addCardsSubmit',sheet).addEventListener('click',()=>{
         const group=$('#cardTargetGroup',sheet).value;
         const raw=$('#newCardsInput',sheet).value;
-        const lines=raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,100);
+        const lines=raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,800);
         if(!lines.length){ toast('先写下一行字卡'); return; }
         lines.forEach(text=>state.cards.items.push({id:uid('c'),text:text.slice(0,500),group}));
         scheduleSave();
