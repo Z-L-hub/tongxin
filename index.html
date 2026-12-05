@@ -1679,9 +1679,13 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             <div class="setting-row" style="display:block;padding-top:9px">
               <div class="setting-copy" style="margin-bottom:8px">
                 <span class="setting-name">气泡自定义 CSS</span>
-                <span class="setting-desc">直接写 CSS 规则，如 .bubble{...} 或 .msg-row.me .bubble{...}，优先级最高；留空不生效</span>
+                <span class="setting-desc">直接写 CSS 规则，如 .bubble{...}，优先级最高；填好后点「应用」生效，「清除」恢复原样</span>
               </div>
               <textarea id="bubbleCssInput" placeholder=".bubble{ box-shadow:0 4px 14px rgba(0,0,0,.12); }"></textarea>
+              <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+                <button class="ghost-btn" id="bubbleCssClearBtn" type="button">清除</button>
+                <button class="soft-btn" id="bubbleCssApplyBtn" type="button">应用</button>
+              </div>
             </div>
             <div class="setting-row" style="display:block;padding-top:9px">
               <div class="font-row">
@@ -2908,6 +2912,8 @@ function cacheUI(){
   ui.bubbleMyColor=document.getElementById('bubbleMyColor');
   ui.bubbleRadiusInput=document.getElementById('bubbleRadiusInput');
   ui.bubbleCssInput=document.getElementById('bubbleCssInput');
+  ui.bubbleCssApplyBtn=document.getElementById('bubbleCssApplyBtn');
+  ui.bubbleCssClearBtn=document.getElementById('bubbleCssClearBtn');
   ui.mainFontRange=document.getElementById('mainFontRange');
   ui.chatFontRange=document.getElementById('chatFontRange');
   ui.mainFontValue=document.getElementById('mainFontValue');
@@ -5722,9 +5728,16 @@ function wireEvents(){
     state.theme.bubbleRadius=(raw!==''&&!isNaN(Number(raw)))?String(clamp(Number(raw),0,40)):'';
     applyTheme(); renderBubbleGrid(); scheduleSave();
   });
-  if(ui.bubbleCssInput) ui.bubbleCssInput.addEventListener('input',()=>{
+  if(ui.bubbleCssApplyBtn) ui.bubbleCssApplyBtn.addEventListener('click',()=>{
     state.theme.bubbleCustomCss=sanitizeBubbleCss(ui.bubbleCssInput.value);
     applyTheme(); scheduleSave();
+    toast(state.theme.bubbleCustomCss.trim()?'气泡 CSS 已应用':'内容为空，已恢复默认气泡');
+  });
+  if(ui.bubbleCssClearBtn) ui.bubbleCssClearBtn.addEventListener('click',()=>{
+    ui.bubbleCssInput.value='';
+    state.theme.bubbleCustomCss='';
+    applyTheme(); scheduleSave();
+    toast('已清除，恢复默认气泡');
   });
   $('#uploadWallpaperBtn').addEventListener('click',()=>uploadBackground('wallpaper'));
   $('#uploadChatBgBtn').addEventListener('click',()=>uploadBackground('chat'));
