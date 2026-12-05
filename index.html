@@ -853,6 +853,7 @@ input[type="range"]::-moz-range-thumb{
 .letter-empty p{margin:0;color:var(--faint);font-size:9.5px;line-height:1.6}
 
 .letter-detail-wrap{flex:1;min-height:0;overflow-y:auto;padding:17px 15px 20px}
+.letter-detail-wrap .letter-paper+.letter-paper{margin-top:14px}
 .letter-paper{
   position:relative;width:100%;max-width:620px;margin:0 auto;
   padding:22px 21px 25px;border-radius:13px;
@@ -2211,7 +2212,7 @@ function hydrate(raw){
   safe.letterCfg.proactiveEvery=clamp(Number(safe.letterCfg.proactiveEvery)||1800,300,86400);
   safe.letterCfg.nextProactiveAt=Number(safe.letterCfg.nextProactiveAt)||0;
   safe.letterCfg.pending=Array.isArray(safe.letterCfg.pending)?safe.letterCfg.pending.filter(p=>p&&Number(p.due)).map(p=>({
-    id:p.id||uid('lp'),due:Number(p.due),count:clamp(Number(p.count)||3,1,60),refTitle:String(p.refTitle||'')
+    id:p.id||uid('lp'),due:Number(p.due),count:clamp(Number(p.count)||3,1,60),refTitle:String(p.refTitle||''),threadId:String(p.threadId||'')
   })).sort((a,b)=>a.due-b.due):[];
 
   const srcCallCfg=(src.callCfg&&typeof src.callCfg==='object')?src.callCfg:{};
@@ -2267,14 +2268,18 @@ function hydrate(raw){
 
   safe.letters={items:[]};
   const letterItems=(src.letters&&Array.isArray(src.letters.items))?src.letters.items:[];
-  safe.letters.items=letterItems.filter(l=>l&&l.ts).map(l=>({
-    id:l.id||uid('l'),
-    from:l.from==='me'?'me':'mj',
-    title:String(l.title||'未命名的信').slice(0,80),
-    body:String(l.body||''),
-    ts:Number(l.ts)||Date.now(),
-    read:l.read!==false
-  }));
+  safe.letters.items=letterItems.filter(l=>l&&l.ts).map(l=>{
+    const id=l.id||uid('l');
+    return {
+      id:id,
+      threadId:String(l.threadId||id),
+      from:l.from==='me'?'me':'mj',
+      title:String(l.title||'未命名的信').slice(0,80),
+      body:String(l.body||''),
+      ts:Number(l.ts)||Date.now(),
+      read:l.read!==false
+    };
+  });
 
   safe.stickers=Array.isArray(src.stickers)?src.stickers.filter(s=>s&&s.id&&s.kind).map(s=>({
     id:s.id,kind:s.kind==='image'?'image':'emoji',
@@ -2432,8 +2437,9 @@ let currentPage='chat';
 let composerQuote=null;
 let activeLetterTab='all';
 let letterQuery='';
-let currentLetterId=null;
+let currentThreadId=null;
 let letterReplyContext=null;
+let letterReplyThread=null;
 let cardQuery='';
 let callSession=null;
 let callConnectTimer=null;
@@ -3447,16 +3453,18 @@ function buildLetterBody(count){
   return lines.join('\n\n');
 }
 
-function makeMjLetter(refTitle){
+function makeMjLetter(refTitle,threadId){
   const cfg=state.letterCfg;
   const titlePool=mergedTextPool(LETTER_TITLES);
   const title=refTitle?('回信：'+String(refTitle).slice(0,32)):String(shuffle(titlePool)[0]||LETTER_TITLES[0]).slice(0,32);
+  const letterId=uid('l');
   const letter={
-    id:uid('l'),from:'mj',title,body:buildLetterBody(cfg.count),ts:Date.now(),read:false
+    id:letterId,threadId:String(threadId||letterId),from:'mj',title,body:buildLetterBody(cfg.count),ts:Date.now(),read:false
   };
   state.letters.items.push(letter);
   updateEnvelopeBadge();
   if(ui.lettersScreen&&ui.lettersScreen.classList.contains('show')) renderLetters();
+  if(ui.letterDetailScreen&&ui.letterDetailScreen.classList.contains('show')&&String(currentThreadId)===String(letter.threadId)) openLetterDetail(letter.threadId);
   toast(state.profile.mjName+' 给你寄来了一封信');
   pushSystemNotice('同心 · 新的来信',letter.title+'：'+oneLine(letter.body,60));
   return letter;
@@ -3469,7 +3477,7 @@ function processLetterTimers(now){
     cfg.pending.sort((a,b)=>a.due-b.due);
     if(cfg.pending[0].due<=now){
       const item=cfg.pending.shift();
-      makeMjLetter(item.refTitle);
+      makeMjLetter(item.refTitle,item.threadId);
       changed=true;
     }
   }
@@ -3493,33 +3501,57 @@ function processLetterTimers(now){
   return changed;
 }
 
-function filteredLetters(){
+function letterThreads(){
+  const map=new Map();
+  state.letters.items.forEach(l=>{
+    const tid=String(l.threadId||l.id);
+    if(!map.has(tid)) map.set(tid,[]);
+    map.get(tid).push(l);
+  });
+  const threads=[];
+  map.forEach((items,tid)=>{
+    items.sort((a,b)=>a.ts-b.ts);
+    const last=items[items.length-1];
+    threads.push({
+      id:tid,
+      items:items,
+      last:last,
+      ts:last.ts,
+      unread:items.some(x=>x.from==='mj'&&!x.read),
+      hasMj:items.some(x=>x.from==='mj'),
+      hasMe:items.some(x=>x.from==='me')
+    });
+  });
+  threads.sort((a,b)=>b.ts-a.ts);
+  return threads;
+}
+
+function filteredThreads(){
   const q=letterQuery.trim().toLowerCase();
-  return state.letters.items
-    .filter(l=>{
-      if(activeLetterTab==='in'&&l.from!=='mj') return false;
-      if(activeLetterTab==='out'&&l.from!=='me') return false;
-      if(!q) return true;
+  return letterThreads().filter(t=>{
+    if(activeLetterTab==='in'&&!t.hasMj) return false;
+    if(activeLetterTab==='out'&&!t.hasMe) return false;
+    if(!q) return true;
+    return t.items.some(l=>{
       const name=l.from==='mj'?state.profile.mjName:state.profile.selfName;
       return (l.title+' '+l.body+' '+name).toLowerCase().includes(q);
-    })
-    .slice()
-    .sort((a,b)=>b.ts-a.ts);
+    });
+  });
 }
 
 function renderLetters(){
   if(!ui.letterList) return;
-  const all=state.letters.items;
-  ui.letterCountAll.textContent=String(all.length);
-  ui.letterCountIn.textContent=String(all.filter(l=>l.from==='mj').length);
-  ui.letterCountOut.textContent=String(all.filter(l=>l.from==='me').length);
+  const threads=letterThreads();
+  ui.letterCountAll.textContent=String(threads.length);
+  ui.letterCountIn.textContent=String(threads.filter(t=>t.hasMj).length);
+  ui.letterCountOut.textContent=String(threads.filter(t=>t.hasMe).length);
   $$('.letter-tab').forEach(tab=>{
     const active=tab.dataset.letterTab===activeLetterTab;
     tab.classList.toggle('active',active);
     tab.setAttribute('aria-selected',active?'true':'false');
   });
   ui.letterSearchClear.hidden=!letterQuery;
-  const list=filteredLetters();
+  const list=filteredThreads();
   if(!list.length){
     const searching=!!letterQuery.trim();
     ui.letterList.innerHTML='<div class="letter-empty"><span class="letter-mark"><svg class="icon" style="width:17px;height:17px"><use href="#i-envelope"/></svg></span>'+
@@ -3527,42 +3559,53 @@ function renderLetters(){
       '<p>'+(searching?'换一个关键词试试。':'写给他一封信，或者等他的来信。')+'</p></div>';
     return;
   }
+  const q=letterQuery.trim().toLowerCase();
   let lastDay='';
   let html='';
-  list.forEach(l=>{
-    const day=dayLabel(l.ts);
+  list.forEach(t=>{
+    const show=q?(t.items.find(l=>{
+      const name=l.from==='mj'?state.profile.mjName:state.profile.selfName;
+      return (l.title+' '+l.body+' '+name).toLowerCase().includes(q);
+    })||t.last):t.last;
+    const day=dayLabel(show.ts);
     if(day!==lastDay){ html+='<div class="letter-date-label">'+esc(day)+'</div>'; lastDay=day; }
-    const fromMj=l.from==='mj';
+    const fromMj=show.from==='mj';
     const sender=fromMj?state.profile.mjName:state.profile.selfName;
     const direction=fromMj?'他写给你':'你写给他';
-    html+='<button class="letter-item'+(fromMj&&!l.read?' unread':'')+'" type="button" data-letter-id="'+attr(l.id)+'">'+
+    const rounds=t.items.length>1?(' · 来回 '+t.items.length+' 封'):'';
+    html+='<button class="letter-item'+(t.unread?' unread':'')+'" type="button" data-thread-id="'+attr(t.id)+'">'+
       avatarMarkup(fromMj?'mj':'me')+
-      '<span class="letter-item-copy"><span class="letter-item-top"><b>'+highlight(l.title,letterQuery)+'</b><time>'+esc(formatLetterDate(l.ts))+'</time></span>'+
-      '<span class="letter-preview">'+highlight(oneLine(l.body,120),letterQuery)+'</span>'+
-      '<span class="letter-from-line">'+(fromMj&&!l.read?'<i class="unread-dot"></i>':'')+esc(direction)+' · '+esc(sender)+'</span>'+
+      '<span class="letter-item-copy"><span class="letter-item-top"><b>'+highlight(show.title,letterQuery)+'</b><time>'+esc(formatLetterDate(show.ts))+'</time></span>'+
+      '<span class="letter-preview">'+highlight(oneLine(show.body,120),letterQuery)+'</span>'+
+      '<span class="letter-from-line">'+(t.unread?'<i class="unread-dot"></i>':'')+esc(direction)+' · '+esc(sender)+esc(rounds)+'</span>'+
       '</span></button>';
   });
   ui.letterList.innerHTML=html;
 }
 
-function openLetterDetail(id){
-  const letter=state.letters.items.find(l=>l.id===id);
-  if(!letter) return;
-  currentLetterId=id;
-  if(letter.from==='mj'&&!letter.read){
-    letter.read=true;
+function openLetterDetail(threadId){
+  const thread=letterThreads().find(t=>t.id===threadId);
+  if(!thread) return;
+  currentThreadId=threadId;
+  let changed=false;
+  thread.items.forEach(l=>{
+    if(l.from==='mj'&&!l.read){ l.read=true; changed=true; }
+  });
+  if(changed){
     updateEnvelopeBadge();
     renderLetters();
     scheduleSave();
   }
-  const sender=letter.from==='mj'?state.profile.mjName:state.profile.selfName;
-  ui.letterDetailBody.innerHTML='<article class="letter-paper">'+
-    '<div class="letter-kicker"><span>同心 · 私人信件</span><time>'+esc(formatLetterDate(letter.ts))+'</time></div>'+
-    '<h2>'+esc(letter.title)+'</h2>'+
-    '<div class="letter-sender">'+avatarMarkup(letter.from==='mj'?'mj':'me')+'<span>'+esc(sender)+' · '+(letter.from==='mj'?'写给你':'寄给他')+'</span></div>'+
-    '<div class="letter-text">'+esc(letter.body)+'</div>'+
-    '<div class="letter-sign">—— '+esc(sender)+'<span>同心 · 信</span></div>'+
-    '</article>';
+  ui.letterDetailBody.innerHTML=thread.items.map(letter=>{
+    const sender=letter.from==='mj'?state.profile.mjName:state.profile.selfName;
+    return '<article class="letter-paper">'+
+      '<div class="letter-kicker"><span>同心 · 私人信件</span><time>'+esc(formatLetterDate(letter.ts))+'</time></div>'+
+      '<h2>'+esc(letter.title)+'</h2>'+
+      '<div class="letter-sender">'+avatarMarkup(letter.from==='mj'?'mj':'me')+'<span>'+esc(sender)+' · '+(letter.from==='mj'?'写给你':'寄给他')+'</span></div>'+
+      '<div class="letter-text">'+esc(letter.body)+'</div>'+
+      '<div class="letter-sign">—— '+esc(sender)+'<span>同心 · 信</span></div>'+
+      '</article>';
+  }).join('');
   ui.letterDetailScreen.classList.add('show');
 }
 
@@ -4334,8 +4377,9 @@ function updateComposeDelayTip(){
     ?'寄出后，他很快就会读完并回信。'
     :'寄出后，他大约会在 '+formatDelay(delay)+'后回信。';
 }
-function openLetterCompose(prefillTitle){
+function openLetterCompose(prefillTitle,threadId){
   letterReplyContext=prefillTitle||null;
+  letterReplyThread=threadId||null;
   ui.letterTitleInput.value=prefillTitle||'';
   ui.letterBodyInput.value='';
   ui.letterDetailScreen.classList.remove('show');
@@ -4352,13 +4396,16 @@ function sendLetter(){
   const title=ui.letterTitleInput.value.trim()||'写给他的信';
   const now=Date.now();
   const cfg=state.letterCfg;
+  const letterId=uid('l');
+  const threadId=letterReplyThread||letterId;
   state.letters.items.push({
-    id:uid('l'),from:'me',title:title.slice(0,80),body,ts:now,read:true
+    id:letterId,threadId:threadId,from:'me',title:title.slice(0,80),body,ts:now,read:true
   });
   cfg.pending.push({
     id:uid('lp'),due:now+Math.max(0,Number(cfg.delay)||0)*1000,
-    count:clamp(Number(cfg.count)||3,1,60),refTitle:title.slice(0,32)
+    count:clamp(Number(cfg.count)||3,1,60),refTitle:title.slice(0,32),threadId:threadId
   });
+  letterReplyThread=null;
   activeLetterTab='out';
   ui.letterComposeScreen.classList.remove('show');
   renderLetters();
@@ -4613,10 +4660,11 @@ function wireEvents(){
   $('#sendLetterBtn').addEventListener('click',sendLetter);
   $('#letterDetailBack').addEventListener('click',()=>ui.letterDetailScreen.classList.remove('show'));
   $('#letterDetailReply').addEventListener('click',()=>{
-    const letter=state.letters.items.find(l=>l.id===currentLetterId);
-    if(!letter) return;
-    const title=letter.title?('回信：'+letter.title.slice(0,30)):'';
-    openLetterCompose(title);
+    const thread=letterThreads().find(t=>t.id===currentThreadId);
+    if(!thread) return;
+    const last=thread.items[thread.items.length-1];
+    const title=last&&last.title?('回信：'+last.title.slice(0,30)):'';
+    openLetterCompose(title,thread.id);
   });
   ui.letterSearchInput.addEventListener('input',()=>{
     letterQuery=ui.letterSearchInput.value;
@@ -4633,8 +4681,8 @@ function wireEvents(){
     renderLetters();
   }));
   ui.letterList.addEventListener('click',e=>{
-    const item=e.target.closest('[data-letter-id]');
-    if(item) openLetterDetail(item.dataset.letterId);
+    const item=e.target.closest('[data-thread-id]');
+    if(item) openLetterDetail(item.dataset.threadId);
   });
 
   /* 内容页 */
