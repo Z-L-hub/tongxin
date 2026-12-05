@@ -1327,6 +1327,13 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             </div>
             <div class="setting-control"><button class="switch" id="builtinCardsSwitch" type="button" role="switch" aria-checked="true" aria-label="使用内置字卡"><span class="sr-only">使用内置字卡</span></button></div>
           </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <span class="setting-name">他的状态</span>
+              <span class="setting-desc">他会自己从这些状态里挑一个显示</span>
+            </div>
+            <div class="setting-control"><button class="soft-btn" id="manageMoodsBtn" type="button">管理</button></div>
+          </div>
           <div class="search-box card-search">
             <svg class="icon"><use href="#i-search"/></svg>
             <input id="cardSearchInput" type="search" placeholder="搜索字卡或分组" autocomplete="off" aria-label="搜索字卡">
@@ -1569,16 +1576,6 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             <div class="setting-control">
               <input class="number-input" id="avatarSizeInput" type="number" step="1" inputmode="numeric" placeholder="默认" aria-label="聊天头像大小">
             </div>
-          </div>
-          <div class="mood-setting">
-            <div class="mood-setting-head">
-              <div class="setting-copy">
-                <span class="setting-name">mj 状态设置</span>
-                <span class="setting-desc">显示在聊天界面左上角，他的头像旁</span>
-              </div>
-              <button class="soft-btn" id="manageMoodsBtn" type="button">管理</button>
-            </div>
-            <div class="mood-preview" id="moodPreview"></div>
           </div>
         </div>
 
@@ -2128,6 +2125,8 @@ const DEFAULT_MOODS = [
   {id:'mood_quiet',text:'安静地陪着你'},
   {id:'mood_wait',text:'等你回来'}
 ];
+const MOOD_CHANGE_MIN_MS=8*60*1000;
+const MOOD_CHANGE_MAX_MS=25*60*1000;
 const DEFAULT_PATS = [
   {id:'pat_head',text:'拍了拍他的头'},
   {id:'pat_shoulder',text:'拍了拍他的肩膀'},
@@ -2152,7 +2151,7 @@ function freshState(){
     updatedAt:Date.now(),
     profile:{
       selfName:'我',mjName:'mj',selfAvatar:'',mjAvatar:'',avatarSize:0,
-      mjMoods:DEFAULT_MOODS.map(m=>({...m})),mjMoodId:'mood_listen'
+      mjMoods:DEFAULT_MOODS.map(m=>({...m})),mjMoodId:'mood_listen',mjMoodNextAt:0
     },
     theme:{
       accent:DEFAULT_ACCENT,icon:DEFAULT_ICON,iconWeight:1.7,
@@ -2215,6 +2214,9 @@ function hydrate(raw){
     ?src.profile.mjMoods.filter(m=>m&&m.id&&typeof m.text==='string'&&m.text.trim()).map(m=>({id:String(m.id),text:m.text.trim().slice(0,40)})).slice(0,200)
     :base.profile.mjMoods;
   safe.profile.mjMoodId=safe.profile.mjMoods.some(m=>m.id===safe.profile.mjMoodId)?safe.profile.mjMoodId:'';
+  safe.profile.mjMoodNextAt=Number(safe.profile.mjMoodNextAt)||0;
+  if(!safe.profile.mjMoodId&&safe.profile.mjMoods.length) safe.profile.mjMoodId=safe.profile.mjMoods[Math.floor(Math.random()*safe.profile.mjMoods.length)].id;
+  if(!safe.profile.mjMoodNextAt) safe.profile.mjMoodNextAt=Date.now()+MOOD_CHANGE_MIN_MS+Math.floor(Math.random()*(MOOD_CHANGE_MAX_MS-MOOD_CHANGE_MIN_MS));
   safe.theme={...base.theme,...(src.theme||{})};
   safe.theme.accent=/^#[0-9a-f]{6}$/i.test(safe.theme.accent)&&!isForbiddenThemeColor(safe.theme.accent)?safe.theme.accent:base.theme.accent;
   safe.theme.icon=/^#[0-9a-f]{6}$/i.test(safe.theme.icon)&&!isForbiddenThemeColor(safe.theme.icon)?safe.theme.icon:base.theme.icon;
@@ -2631,7 +2633,6 @@ function cacheUI(){
   ui.profileMjLabel=document.getElementById('profileMjLabel');
   ui.selfAvatarBox=document.getElementById('selfAvatarBox');
   ui.mjAvatarBox=document.getElementById('mjAvatarBox');
-  ui.moodPreview=document.getElementById('moodPreview');
   ui.manageMoodsBtn=document.getElementById('manageMoodsBtn');
   ui.accentColorGrid=document.getElementById('accentColorGrid');
   ui.iconColorGrid=document.getElementById('iconColorGrid');
@@ -2717,11 +2718,28 @@ function activeMoodText(){
   const active=moods.find(m=>m.id===state.profile.mjMoodId);
   return active?active.text:'';
 }
-function renderMoodPreview(){
-  if(!ui.moodPreview) return;
-  const text=activeMoodText();
-  ui.moodPreview.classList.toggle('empty',!text);
-  ui.moodPreview.innerHTML='<span class="presence-dot"></span><span>'+esc(text||'未设置状态')+'</span>';
+function nextMoodChangeAt(now){
+  return now+MOOD_CHANGE_MIN_MS+Math.floor(Math.random()*(MOOD_CHANGE_MAX_MS-MOOD_CHANGE_MIN_MS));
+}
+function pickMoodByHimself(now){
+  const moods=Array.isArray(state.profile.mjMoods)?state.profile.mjMoods:[];
+  if(!moods.length){ state.profile.mjMoodId=''; return false; }
+  const others=moods.filter(m=>m.id!==state.profile.mjMoodId);
+  const list=others.length?others:moods;
+  state.profile.mjMoodId=list[Math.floor(Math.random()*list.length)].id;
+  state.profile.mjMoodNextAt=nextMoodChangeAt(now);
+  return true;
+}
+function ensureMoodState(now){
+  const moods=Array.isArray(state.profile.mjMoods)?state.profile.mjMoods:[];
+  if(!moods.length){ state.profile.mjMoodId=''; }
+  else if(!moods.some(m=>m.id===state.profile.mjMoodId)) pickMoodByHimself(now);
+  if(!state.profile.mjMoodNextAt) state.profile.mjMoodNextAt=nextMoodChangeAt(now);
+}
+function processMoodChange(now){
+  if(now<state.profile.mjMoodNextAt) return false;
+  if(!pickMoodByHimself(now)) state.profile.mjMoodNextAt=nextMoodChangeAt(now);
+  return true;
 }
 function applyProfile(){
   if(!ui.chatName) return;
@@ -2735,7 +2753,6 @@ function applyProfile(){
   ui.profileMjLabel.textContent=state.profile.mjName;
   ui.selfNameInput.value=state.profile.selfName;
   ui.mjNameInput.value=state.profile.mjName;
-  renderMoodPreview();
 }
 
 function syncProfileInputs(){
@@ -3210,6 +3227,7 @@ function tickTimers(){
 
   if(processLetterTimers(now)) changed=true;
   if(processCallTimers(now)) changed=true;
+  if(processMoodChange(now)) changed=true;
   updateCallTimer();
 
   if(changed){
@@ -4575,7 +4593,6 @@ function openCardManager(selectedGroup){
 /* ---------- mj 状态 ---------- */
 function moodSheetBody(editingId){
   const moods=Array.isArray(state.profile.mjMoods)?state.profile.mjMoods:[];
-  const activeId=state.profile.mjMoodId;
   const active=activeMoodText();
   const rows=moods.map(m=>{
     if(m.id===editingId){
@@ -4583,21 +4600,18 @@ function moodSheetBody(editingId){
         '<button class="soft-btn" type="button" data-mood-save="'+attr(m.id)+'">保存</button>'+
         '<button class="quiet-btn" type="button" data-mood-cancel>取消</button></div>';
     }
-    const isActive=m.id===activeId;
-    return '<div class="mood-row'+(isActive?' active':'')+'">'+
-      '<button class="mood-main" type="button" data-mood-select="'+attr(m.id)+'" aria-pressed="'+(isActive?'true':'false')+'">'+
-        '<span class="mood-check"><svg class="icon"><use href="#i-check"/></svg></span><span>'+esc(m.text)+'</span>'+
-      '</button>'+
+    return '<div class="mood-row">'+
+      '<span class="mood-main"><span>'+esc(m.text)+'</span></span>'+
       '<button class="mood-icon-btn" type="button" data-mood-edit="'+attr(m.id)+'" aria-label="编辑状态"><svg class="icon"><use href="#i-pen"/></svg></button>'+
       '<button class="mood-icon-btn danger" type="button" data-mood-del="'+attr(m.id)+'" aria-label="删除状态"><svg class="icon"><use href="#i-x"/></svg></button>'+
     '</div>';
   }).join('');
-  return '<div class="mood-current"><span class="mood-current-label">当前生效</span>'+
-      '<div class="mood-preview'+(active?'':' empty')+'"><span class="presence-dot"></span><span>'+esc(active||'未设置状态')+'</span></div></div>'+
+  return '<div class="mood-current"><span class="mood-current-label">他当前显示（由他自己选择）</span>'+
+      '<div class="mood-preview'+(active?'':' empty')+'"><span class="presence-dot"></span><span>'+esc(active||'还没有状态')+'</span></div></div>'+
     '<div class="manage-group"><div class="manage-group-head"><b>他的状态</b><span>'+moods.length+' 条</span></div>'+
       (moods.length?'<div class="mood-list">'+rows+'</div>':'<div class="empty-mini">还没有状态，在下方添加一条吧。</div>')+
-      '<button class="mood-clear'+(activeId?'':' active')+'" type="button" data-mood-clear><span>不显示状态</span><span class="mood-clear-mark">'+(activeId?'':'已选择')+'</span></button>'+
     '</div>'+
+    '<p class="hint">他会自己从这些状态里挑一个显示，你不需要（也不能）替他切换。</p>'+
     '<div class="form-block"><h4>添加状态</h4>'+
       '<textarea id="newMoodsInput" maxlength="2000" placeholder="一行一条，例如：&#10;在听你说&#10;今天有点想你"></textarea>'+
       '<p class="helper">一次可以粘贴多条，每行会生成一个状态。</p>'+
@@ -4606,15 +4620,15 @@ function moodSheetBody(editingId){
 
 function openMoodManager(editingId){
   openSheet({
-    title:'mj 状态设置',
-    desc:'选择、编辑或删除他的状态',
+    title:'他的状态',
+    desc:'他会在聊天里自己换，你只能管理可选的状态',
     body:moodSheetBody(editingId||''),
     onMount(sheet){
       const refresh=(nextEditing='')=>{
         openMoodManager(nextEditing);
       };
       const changeMood=()=>{
-        renderMoodPreview();
+        ensureMoodState(Date.now());
         updateHeaderStatus();
         scheduleSave();
       };
@@ -4645,22 +4659,6 @@ function openMoodManager(editingId){
       const editInput=$('#moodEditInput',sheet);
       if(editInput){ setTimeout(()=>{ editInput.focus(); editInput.select(); },80); }
       sheet.addEventListener('click',e=>{
-        const select=e.target.closest('[data-mood-select]');
-        if(select){
-          state.profile.mjMoodId=select.dataset.moodSelect;
-          changeMood();
-          refresh();
-          toast('已切换他的状态');
-          return;
-        }
-        if(e.target.closest('[data-mood-clear]')){
-          if(!state.profile.mjMoodId){ toast('当前没有显示状态'); return; }
-          state.profile.mjMoodId='';
-          changeMood();
-          refresh();
-          toast('已隐藏他的状态');
-          return;
-        }
         const edit=e.target.closest('[data-mood-edit]');
         if(edit){ refresh(edit.dataset.moodEdit); return; }
         const del=e.target.closest('[data-mood-del]');
@@ -5483,7 +5481,6 @@ async function init(){
   renderStorageStats();
   renderLetters();
   wireEvents();
-  renderMoodPreview();
   updateHeaderStatus();
   callSession=state.callSession||null;
   recoverCallSession();
