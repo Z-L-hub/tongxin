@@ -430,6 +430,34 @@ body[data-chatbg="custom"] .composer-wrap{background:rgba(255,255,255,.85)}
 }
 .call-round .icon{width:24px;height:24px;stroke-width:1.7}
 .call-action.decline .call-round .icon,.call-action.hangup .call-round .icon{transform:rotate(135deg)}
+.call-action .call-round.soft{background:#fff;color:var(--accent);border:1px solid rgba(var(--accent-rgb),.18);box-shadow:0 8px 20px rgba(var(--accent-rgb),.12)}
+.call-action .call-round.soft .icon{transform:none}
+
+/* 通话小浮窗 */
+.call-float{
+  position:fixed;left:auto;top:14px;right:14px;z-index:260;
+  display:flex;align-items:center;gap:9px;padding:7px 8px 7px 9px;
+  border-radius:999px;border:1px solid rgba(var(--accent-rgb),.16);
+  background:rgba(255,255,255,.93);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  box-shadow:0 14px 34px rgba(var(--accent-rgb),.18),0 1px 0 rgba(255,255,255,.9) inset;
+  touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+}
+.call-float[hidden]{display:none}
+.call-float.dragging{cursor:grabbing;box-shadow:0 20px 44px rgba(var(--accent-rgb),.26)}
+.call-float-main{display:flex;align-items:center;gap:8px;min-width:0;outline:none}
+.call-float-avatar .avatar{width:34px;height:34px;font-size:12px;box-shadow:0 6px 16px rgba(var(--accent-rgb),.2)}
+.call-float-copy{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.15;text-align:left}
+.call-float-copy b{font-size:11.5px;font-weight:600;color:var(--ink);max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.call-float-copy small{display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.call-float-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:floatDot 1.7s ease-in-out infinite}
+@keyframes floatDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+.call-float-end{
+  flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(145deg,#c2544b,#a73e37);box-shadow:0 6px 14px rgba(167,62,55,.24);
+}
+.call-float-end:active{transform:scale(.94)}
+.call-float-end .icon{width:15px;height:15px;stroke-width:1.9;transform:rotate(135deg)}
+@media (max-width:430px){.call-float{top:calc(10px + env(safe-area-inset-top));right:10px}}
 
 @media (max-width:430px){
   .chat-header{padding-left:14px;padding-right:13px;min-height:61px}
@@ -1125,6 +1153,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></symbol>
   <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
   <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
@@ -1726,6 +1755,13 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
   </section>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div class="call-float" id="callFloat" hidden>
+  <div class="call-float-main" id="callFloatMain" role="button" tabindex="0" aria-label="展开通话界面">
+    <span class="call-float-avatar" id="callFloatAvatar"></span>
+    <span class="call-float-copy"><b id="callFloatName">mj</b><small><i class="call-float-dot"></i><span id="callFloatTimer">00:00</span></small></span>
+  </div>
+  <button class="call-float-end" id="callFloatEnd" type="button" aria-label="挂断电话"><svg class="icon"><use href="#i-phone"/></svg></button>
+</div>
 <input type="file" id="filePicker" hidden>
 <script>
 (function(){
@@ -2444,6 +2480,7 @@ let cardQuery='';
 let callSession=null;
 let callConnectTimer=null;
 let callMissTimer=null;
+let callFloatPos=null;
 let toastTimer=null;
 let confirmResolve=null;
 const ui={};
@@ -2472,6 +2509,12 @@ function cacheUI(){
   ui.callStatus=document.getElementById('callStatus');
   ui.callTimer=document.getElementById('callTimer');
   ui.callActions=document.getElementById('callActions');
+  ui.callFloat=document.getElementById('callFloat');
+  ui.callFloatMain=document.getElementById('callFloatMain');
+  ui.callFloatAvatar=document.getElementById('callFloatAvatar');
+  ui.callFloatName=document.getElementById('callFloatName');
+  ui.callFloatTimer=document.getElementById('callFloatTimer');
+  ui.callFloatEnd=document.getElementById('callFloatEnd');
   ui.callRejectInput=document.getElementById('callRejectInput');
   ui.callEveryInput=document.getElementById('callEveryInput');
   ui.callScheduleHint=document.getElementById('callScheduleHint');
@@ -3065,8 +3108,65 @@ function callActionButtons(phase){
       '<button class="call-action decline" type="button" data-call-decline>'+
         '<span class="call-round"><svg class="icon"><use href="#i-phone"/></svg></span><span>拒接</span></button>';
   }
+  if(phase==='connected'){
+    return '<button class="call-action" type="button" data-call-minimize>'+
+        '<span class="call-round soft"><svg class="icon"><use href="#i-chevron-down"/></svg></span><span>收起</span></button>'+
+      '<button class="call-action hangup" type="button" data-call-hangup>'+
+        '<span class="call-round"><svg class="icon"><use href="#i-phone"/></svg></span><span>挂断</span></button>';
+  }
   return '<button class="call-action hangup" type="button" data-call-hangup>'+
       '<span class="call-round"><svg class="icon"><use href="#i-phone"/></svg></span><span>挂断</span></button>';
+}
+
+function placeCallFloat(x,y){
+  const el=ui.callFloat;
+  if(!el) return;
+  const rect=el.getBoundingClientRect();
+  const w=rect.width||168;
+  const h=rect.height||50;
+  const pad=10;
+  const left=clamp(x,pad,Math.max(pad,window.innerWidth-w-pad));
+  const top=clamp(y,pad,Math.max(pad,window.innerHeight-h-pad));
+  el.style.left=left+'px';
+  el.style.top=top+'px';
+  el.style.right='auto';
+  callFloatPos={x:left,y:top};
+}
+
+function showCallFloat(){
+  if(!ui.callFloat||!callSession) return;
+  ui.callFloatAvatar.innerHTML=avatarMarkup('mj');
+  ui.callFloatName.textContent=state.profile.mjName;
+  updateCallTimer();
+  ui.callFloat.hidden=false;
+  const fallback={x:window.innerWidth-(ui.callFloat.offsetWidth||168)-14,y:14};
+  const pos=callFloatPos||fallback;
+  placeCallFloat(pos.x,pos.y);
+}
+
+function hideCallFloat(){
+  if(ui.callFloat) ui.callFloat.hidden=true;
+}
+
+function minimizeCallScreen(){
+  if(!callSession) return;
+  ui.callScreen.classList.remove('show');
+  showCallFloat();
+}
+
+function expandCallScreen(){
+  if(!callSession) return;
+  hideCallFloat();
+  ui.callScreen.classList.add('show');
+  updateCallTimer();
+  if(callSession.phase==='connected'){
+    ui.callTimer.hidden=false;
+    setCallPhaseUI('通话中','connected');
+  }else if(callSession.phase==='ringing'){
+    setCallPhaseUI('来电…','ringing');
+  }else{
+    setCallPhaseUI('正在呼叫 '+state.profile.mjName+'…','dialing');
+  }
 }
 
 function showCallScreen(){
@@ -3096,6 +3196,7 @@ function startOutgoingCall(){
   const chance=Math.max(0,Number(state.callCfg.rejectChance)||0);
   callSession={dir:'out',phase:'dialing',startedAt:Date.now(),connectedAt:0};
   clearCallTimers();
+  hideCallFloat();
   showCallScreen();
   setCallPhaseUI('正在呼叫 '+state.profile.mjName+'…','dialing');
   const willReject=chance>0&&Math.random()*100<chance;
@@ -3111,6 +3212,7 @@ function startIncomingCall(){
   if(callSession) return;
   callSession={dir:'in',phase:'ringing',startedAt:Date.now(),connectedAt:0};
   clearCallTimers();
+  hideCallFloat();
   showCallScreen();
   setCallPhaseUI('来电…','ringing');
   callMissTimer=setTimeout(()=>{
@@ -3127,6 +3229,7 @@ function connectCall(){
   ui.callTimer.hidden=false;
   ui.callTimer.textContent='00:00';
   setCallPhaseUI('通话中','connected');
+  minimizeCallScreen();
 }
 
 function endCall(status,message){
@@ -3140,6 +3243,7 @@ function endCall(status,message){
   state.calls.items.unshift({id:uid('call'),dir:session.dir,status,duration,ts:endedAt});
   if(state.calls.items.length>500) state.calls.items.length=500;
   ui.callScreen.classList.remove('show');
+  hideCallFloat();
   renderStorageStats();
   syncCallHints();
   persistNow();
@@ -3148,9 +3252,11 @@ function endCall(status,message){
 }
 
 function updateCallTimer(){
-  if(!callSession||callSession.phase!=='connected'||!ui.callTimer) return;
-  const elapsed=Math.floor((Date.now()-callSession.connectedAt)/1000);
-  ui.callTimer.textContent=formatCallDuration(elapsed);
+  const text=(callSession&&callSession.phase==='connected')
+    ?formatCallDuration(Math.floor((Date.now()-callSession.connectedAt)/1000))
+    :'00:00';
+  if(ui.callTimer) ui.callTimer.textContent=text;
+  if(ui.callFloatTimer) ui.callFloatTimer.textContent=text;
 }
 
 function processCallTimers(now){
@@ -4649,7 +4755,51 @@ function wireEvents(){
     if(e.target.closest('[data-call-hangup]')){
       if(callSession.phase==='connected') endCall('completed');
       else endCall('cancelled');
+      return;
     }
+    if(e.target.closest('[data-call-minimize]')){
+      if(callSession.phase==='connected') minimizeCallScreen();
+    }
+  });
+
+  /* 通话小浮窗：拖动 / 展开 / 挂断 */
+  let floatDrag=null;
+  ui.callFloat.addEventListener('pointerdown',e=>{
+    if(!callSession) return;
+    if(e.target.closest('#callFloatEnd')) return;
+    if(e.pointerType==='mouse'&&e.button!==0) return;
+    const rect=ui.callFloat.getBoundingClientRect();
+    floatDrag={id:e.pointerId,startX:e.clientX,startY:e.clientY,x:rect.left,y:rect.top,moved:false};
+    ui.callFloat.classList.add('dragging');
+    try{ui.callFloat.setPointerCapture(e.pointerId);}catch(err){}
+    e.preventDefault();
+  });
+  ui.callFloat.addEventListener('pointermove',e=>{
+    if(!floatDrag||e.pointerId!==floatDrag.id) return;
+    const dx=e.clientX-floatDrag.startX;
+    const dy=e.clientY-floatDrag.startY;
+    if(Math.abs(dx)>4||Math.abs(dy)>4) floatDrag.moved=true;
+    placeCallFloat(floatDrag.x+dx,floatDrag.y+dy);
+    e.preventDefault();
+  });
+  const finishFloatDrag=e=>{
+    if(!floatDrag||e.pointerId!==floatDrag.id) return;
+    const moved=floatDrag.moved;
+    floatDrag=null;
+    ui.callFloat.classList.remove('dragging');
+    if(!moved) expandCallScreen();
+  };
+  ui.callFloat.addEventListener('pointerup',finishFloatDrag);
+  ui.callFloat.addEventListener('pointercancel',finishFloatDrag);
+  ui.callFloatMain.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); expandCallScreen(); }
+  });
+  ui.callFloatEnd.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(callSession&&callSession.phase==='connected') endCall('completed');
+  });
+  window.addEventListener('resize',()=>{
+    if(!ui.callFloat.hidden&&callFloatPos) placeCallFloat(callFloatPos.x,callFloatPos.y);
   });
 
   /* 信箱 */
