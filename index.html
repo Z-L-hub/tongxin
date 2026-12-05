@@ -1268,16 +1268,12 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
                 <span class="setting-desc">寄出信后，等待多久收到他的回信</span>
               </div>
               <div class="setting-control">
-                <select class="select" id="letterDelaySelect" aria-label="他的回信时间">
-                  <option value="0">立即</option>
-                  <option value="10">10 秒后</option>
-                  <option value="30">30 秒后</option>
-                  <option value="60">1 分钟后</option>
-                  <option value="180">3 分钟后</option>
-                  <option value="300">5 分钟后</option>
-                  <option value="600">10 分钟后</option>
-                  <option value="1800">30 分钟后</option>
-                  <option value="3600">1 小时后</option>
+                <input class="number-input" id="letterDelayValue" type="number" min="0" step="any" inputmode="decimal" aria-label="他的回信时间数值">
+                <select class="select" id="letterDelayUnit" aria-label="他的回信时间单位">
+                  <option value="s">秒</option>
+                  <option value="m">分钟</option>
+                  <option value="h">小时</option>
+                  <option value="d">天</option>
                 </select>
               </div>
             </div>
@@ -1288,13 +1284,12 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
               </div>
               <div class="setting-control">
                 <button class="switch" id="letterProactiveSwitch" type="button" role="switch" aria-checked="false" aria-label="他主动寄信"><span class="sr-only">他主动寄信</span></button>
-                <select class="select" id="letterProactiveEvery" aria-label="主动寄信间隔">
-                  <option value="300">5 分钟</option>
-                  <option value="1800">30 分钟</option>
-                  <option value="3600">1 小时</option>
-                  <option value="21600">6 小时</option>
-                  <option value="43200">12 小时</option>
-                  <option value="86400">1 天</option>
+                <input class="number-input conditional-row hide" id="letterProactiveValue" type="number" min="1" step="any" inputmode="decimal" aria-label="主动寄信间隔数值">
+                <select class="select conditional-row hide" id="letterProactiveUnit" aria-label="主动寄信间隔单位">
+                  <option value="s">秒</option>
+                  <option value="m">分钟</option>
+                  <option value="h">小时</option>
+                  <option value="d">天</option>
                 </select>
               </div>
             </div>
@@ -2286,10 +2281,10 @@ function hydrate(raw){
   safe.auto.keepAlive=!!safe.auto.keepAlive;
 
   safe.letterCfg={...base.letterCfg,...(src.letterCfg||{})};
-  safe.letterCfg.delay=clamp(Number(safe.letterCfg.delay)||0,0,86400);
+  safe.letterCfg.delay=Math.max(0,Number(safe.letterCfg.delay)||0);
   safe.letterCfg.count=clamp(Number(safe.letterCfg.count)||3,1,60);
   safe.letterCfg.proactive=!!safe.letterCfg.proactive;
-  safe.letterCfg.proactiveEvery=clamp(Number(safe.letterCfg.proactiveEvery)||1800,300,86400);
+  safe.letterCfg.proactiveEvery=Math.max(1,Number(safe.letterCfg.proactiveEvery)||1800);
   safe.letterCfg.nextProactiveAt=Number(safe.letterCfg.nextProactiveAt)||0;
   safe.letterCfg.pending=Array.isArray(safe.letterCfg.pending)?safe.letterCfg.pending.filter(p=>p&&Number(p.due)).map(p=>({
     id:p.id||uid('lp'),due:Number(p.due),count:clamp(Number(p.count)||3,1,60),refTitle:String(p.refTitle||''),threadId:String(p.threadId||'')
@@ -2588,9 +2583,11 @@ function cacheUI(){
   ui.stickerGrid=document.getElementById('stickerGrid');
   ui.stickerSummary=document.getElementById('stickerSummary');
   ui.addStickerTop=document.getElementById('addStickerTop');
-  ui.letterDelaySelect=document.getElementById('letterDelaySelect');
+  ui.letterDelayValue=document.getElementById('letterDelayValue');
+  ui.letterDelayUnit=document.getElementById('letterDelayUnit');
   ui.letterProactiveSwitch=document.getElementById('letterProactiveSwitch');
-  ui.letterProactiveEvery=document.getElementById('letterProactiveEvery');
+  ui.letterProactiveValue=document.getElementById('letterProactiveValue');
+  ui.letterProactiveUnit=document.getElementById('letterProactiveUnit');
   ui.letterProactiveRow=document.getElementById('letterProactiveRow');
   ui.letterCountRange=document.getElementById('letterCountRange');
   ui.letterCountNumber=document.getElementById('letterCountNumber');
@@ -3502,11 +3499,16 @@ function syncRangeFill(el){
 function syncContentControls(){
   if(!state) return;
   const cfg=state.letterCfg;
-  setSelectValue(ui.letterDelaySelect,cfg.delay,' 秒');
+  const delayParts=delayPartsFromSeconds(cfg.delay);
+  ui.letterDelayValue.value=trimDelayNumber(delayParts.value);
+  ui.letterDelayUnit.value=delayParts.unit;
   ui.letterProactiveSwitch.setAttribute('aria-checked',cfg.proactive?'true':'false');
   ui.letterProactiveRow.classList.toggle('hide',false);
-  ui.letterProactiveEvery.classList.toggle('hide',!cfg.proactive);
-  setSelectValue(ui.letterProactiveEvery,cfg.proactiveEvery,' 秒');
+  const proactiveParts=delayPartsFromSeconds(Math.max(1,cfg.proactiveEvery));
+  ui.letterProactiveValue.value=trimDelayNumber(proactiveParts.value);
+  ui.letterProactiveUnit.value=proactiveParts.unit;
+  ui.letterProactiveValue.classList.toggle('hide',!cfg.proactive);
+  ui.letterProactiveUnit.classList.toggle('hide',!cfg.proactive);
   ui.letterCountRange.value=String(cfg.count);
   ui.letterCountNumber.value=String(cfg.count);
   ui.letterCountBadge.textContent=cfg.count+' 条';
@@ -5091,13 +5093,18 @@ function wireEvents(){
     ui.cardSearchInput.focus();
     renderCardSearch();
   });
-  ui.letterDelaySelect.addEventListener('change',()=>{
-    state.letterCfg.delay=Number(ui.letterDelaySelect.value)||0;
+  const applyLetterDelay=()=>{
+    const value=parseDelayValue(ui.letterDelayValue.value);
+    if(!Number.isFinite(value)){ syncContentControls(); return; }
+    const unit=DELAY_UNITS[ui.letterDelayUnit.value]?ui.letterDelayUnit.value:'s';
+    state.letterCfg.delay=Math.max(0,value*DELAY_UNITS[unit]);
     updateComposeDelayTip();
-    syncContentControls();
     syncScheduleHints();
     scheduleSave();
-  });
+  };
+  ui.letterDelayValue.addEventListener('change',applyLetterDelay);
+  ui.letterDelayValue.addEventListener('blur',applyLetterDelay);
+  ui.letterDelayUnit.addEventListener('change',applyLetterDelay);
   ui.letterProactiveSwitch.addEventListener('click',()=>{
     const cfg=state.letterCfg;
     cfg.proactive=!cfg.proactive;
@@ -5107,13 +5114,19 @@ function wireEvents(){
     scheduleSave();
     toast(cfg.proactive?'他会偶尔主动寄信':'主动寄信已关闭');
   });
-  ui.letterProactiveEvery.addEventListener('change',()=>{
+  const applyLetterProactiveEvery=()=>{
+    const value=parseDelayValue(ui.letterProactiveValue.value);
+    if(!Number.isFinite(value)||value<=0){ syncContentControls(); return; }
+    const unit=DELAY_UNITS[ui.letterProactiveUnit.value]?ui.letterProactiveUnit.value:'s';
     const cfg=state.letterCfg;
-    cfg.proactiveEvery=Number(ui.letterProactiveEvery.value)||1800;
+    cfg.proactiveEvery=Math.max(1,value*DELAY_UNITS[unit]);
     if(cfg.proactive) cfg.nextProactiveAt=Date.now()+cfg.proactiveEvery*1000;
     syncScheduleHints();
     scheduleSave();
-  });
+  };
+  ui.letterProactiveValue.addEventListener('change',applyLetterProactiveEvery);
+  ui.letterProactiveValue.addEventListener('blur',applyLetterProactiveEvery);
+  ui.letterProactiveUnit.addEventListener('change',applyLetterProactiveEvery);
   const applyLetterCount=(value)=>{
     const n=clamp(Math.round(Number(value)||1),1,60);
     state.letterCfg.count=n;
