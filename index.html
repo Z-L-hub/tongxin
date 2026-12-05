@@ -606,6 +606,8 @@ input[type="range"]::-moz-range-thumb{
   display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;
   background:#fafafa;border:1px solid #eeeef1;
 }
+.card-search-row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.card-search-row .text-input{flex:1;min-width:0}
 .preset-orb{
   width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;
   color:var(--accent);background:rgba(var(--accent-rgb),.08);font-size:11px;font-weight:650;
@@ -1216,6 +1218,11 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             </div>
             <button class="switch" id="presetCardsSwitch" type="button" role="switch" aria-checked="true" aria-label="开启预设字卡"><span class="sr-only">开启预设字卡</span></button>
           </div>
+          <div class="card-search-row">
+            <input class="text-input" id="contentCardSearch" placeholder="搜索字卡，输入关键词即可" autocomplete="off">
+            <button class="quiet-btn" id="contentCardSearchClear" type="button" style="display:none">清除</button>
+          </div>
+          <div id="cardSearchResults" class="hide"></div>
           <div class="chips" id="cardGroupChips"></div>
           <div class="card-actions">
             <button class="ghost-btn" id="previewPresetCards" type="button"><svg class="icon"><use href="#i-cards"/></svg>查看预设 50 条</button>
@@ -2290,6 +2297,9 @@ function cacheUI(){
   ui.letterScheduleHint=document.getElementById('letterScheduleHint');
   ui.presetCardsSwitch=document.getElementById('presetCardsSwitch');
   ui.cardGroupChips=document.getElementById('cardGroupChips');
+  ui.contentCardSearch=document.getElementById('contentCardSearch');
+  ui.contentCardSearchClear=document.getElementById('contentCardSearchClear');
+  ui.cardSearchResults=document.getElementById('cardSearchResults');
   ui.manageCardsBtn=document.getElementById('manageCardsBtn');
   ui.previewPresetCards=document.getElementById('previewPresetCards');
   ui.addCardsBtn=document.getElementById('addCardsBtn');
@@ -2885,6 +2895,7 @@ function syncContentControls(){
   ui.presetCardsSwitch.setAttribute('aria-checked',state.cards.presetsEnabled?'true':'false');
   syncRangeFill(ui.letterCountRange);
   renderCardGroupChips();
+  renderCardSearch();
   syncScheduleHints();
 }
 
@@ -2895,6 +2906,34 @@ function renderCardGroupChips(){
     return '<button class="chip" type="button" data-open-card-group="'+attr(g.id)+'">'+esc(g.name)+'<b>'+count+'</b></button>';
   }).join('');
   ui.cardGroupChips.innerHTML=groups+'<button class="chip add" type="button" id="chipAddCards"><svg class="icon" style="width:10px;height:10px"><use href="#i-plus"/></svg>新建分组</button>';
+}
+
+function renderCardSearch(){
+  if(!ui.contentCardSearch||!ui.cardSearchResults) return;
+  const q=ui.contentCardSearch.value.trim().toLowerCase();
+  const clear=ui.contentCardSearchClear;
+  if(clear) clear.style.display=q?'':'none';
+  if(!q){
+    ui.cardSearchResults.innerHTML='';
+    ui.cardSearchResults.classList.add('hide');
+    if(ui.cardGroupChips) ui.cardGroupChips.classList.remove('hide');
+    return;
+  }
+  if(ui.cardGroupChips) ui.cardGroupChips.classList.add('hide');
+  ui.cardSearchResults.classList.remove('hide');
+  const matches=state.cards.items.filter(i=>i.text.toLowerCase().includes(q));
+  if(!matches.length){
+    ui.cardSearchResults.innerHTML='<div class="empty-mini" style="padding:10px">没有匹配的字卡</div>';
+    return;
+  }
+  const byGroup={};
+  state.cards.groups.forEach(g=>{ byGroup[g.id]={name:g.name,items:[]}; });
+  matches.forEach(i=>{ if(byGroup[i.group]) byGroup[i.group].items.push(i); });
+  ui.cardSearchResults.innerHTML=state.cards.groups.filter(g=>byGroup[g.id].items.length).map(g=>
+    '<div class="manage-group" style="margin-top:8px"><div class="manage-group-head"><b>'+esc(g.name)+'</b><span>'+byGroup[g.id].items.length+' 条</span></div>'+
+    '<div class="manage-cards">'+byGroup[g.id].items.map(i=>
+      '<div class="manage-card"><span>'+esc(i.text)+'</span></div>').join('')+'</div></div>'
+  ).join('');
 }
 
 /* ---------- 设置页同步 ---------- */
@@ -4013,6 +4052,17 @@ function wireEvents(){
   ui.manageCardsBtn.addEventListener('click',()=>openCardManager(state.cards.groups[0].id));
   ui.addCardsBtn.addEventListener('click',()=>openCardManager(state.cards.groups[0].id));
   ui.previewPresetCards.addEventListener('click',openPresetCards);
+  if(ui.contentCardSearch){
+    ui.contentCardSearch.addEventListener('input',renderCardSearch);
+    ui.contentCardSearch.addEventListener('focus',renderCardSearch);
+  }
+  if(ui.contentCardSearchClear){
+    ui.contentCardSearchClear.addEventListener('click',()=>{
+      ui.contentCardSearch.value='';
+      ui.contentCardSearch.focus();
+      renderCardSearch();
+    });
+  }
   ui.letterDelaySelect.addEventListener('change',()=>{
     state.letterCfg.delay=Number(ui.letterDelaySelect.value)||0;
     updateComposeDelayTip();
