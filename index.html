@@ -1313,7 +1313,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             </div>
           </div>
           <p class="inline-note" id="letterScheduleHint">回信会安静地抵达，不催促，也不错过。</p>
-          <p class="hint">回信内容会从「字卡设置」里的字卡和内置句子里随机组合。</p>
+          <p class="hint">回信内容会从「字卡设置」里的字卡和内置句子里随机组合，内置字卡可在字卡设置里关闭。</p>
         </div>
 
         <div class="card">
@@ -2179,7 +2179,8 @@ function freshState(){
     stickers:DEFAULT_STICKERS.map(s=>({...s})),
     cards:{
       groups:[{id:'mine',name:'我的收藏'}],
-      items:[]
+      items:[],
+      useBuiltin:true
     }
   };
 }
@@ -2379,6 +2380,7 @@ function hydrate(raw){
   });
 
   safe.cards={...base.cards,...(src.cards||{})};
+  safe.cards.useBuiltin=safe.cards.useBuiltin!==false;
   safe.cards.groups=Array.isArray(safe.cards.groups)&&safe.cards.groups.length?safe.cards.groups.filter(g=>g&&g.id).map(g=>({id:g.id,name:String(g.name||'未命名分组').slice(0,16)})):[{id:'mine',name:'我的收藏'}];
   if(!safe.cards.groups.some(g=>g.id==='mine')) safe.cards.groups.unshift({id:'mine',name:'我的收藏'});
   safe.cards.items=Array.isArray(safe.cards.items)?safe.cards.items.filter(i=>i&&i.id&&i.text).map(i=>({
@@ -3030,6 +3032,7 @@ function buildAutoReplies(userText,count){
   const total=Math.max(1,Number(count)||1);
   const source=mergedTextPool(REPLY_POOL);
   const result=[];
+  if(!source.length) return result;
   let pool=shuffle(source);
   for(let i=0;i<total;i++){
     if(i>=pool.length&&i%pool.length===0) pool=shuffle(source);
@@ -3044,6 +3047,10 @@ function scheduleAutoReply(userText){
   const [min,max]=parseCountMode(state.auto.count);
   const count=randomInt(min,max);
   const replies=buildAutoReplies(userText,count);
+  if(!replies.length){
+    if(state.cards.useBuiltin===false) toast('内置字卡已关闭，先添加一些字卡，他才有话可说');
+    return;
+  }
   const delayRaw=Number(state.auto.delay);
   const delaySeconds=Number.isFinite(delayRaw)&&delayRaw>=0?delayRaw:3;
   const base=Date.now()+delaySeconds*1000;
@@ -3147,7 +3154,7 @@ function sendSticker(sticker){
 /* ---------- 定时器：聊天与信箱 ---------- */
 function pickProactiveText(){
   const pool=mergedTextPool(REPLY_POOL);
-  return shuffle(pool)[0]||'我在。';
+  return shuffle(pool)[0]||'';
 }
 
 function tickTimers(){
@@ -3167,10 +3174,13 @@ function tickTimers(){
       state.auto.nextProactiveAt=now+state.auto.proactiveEvery*1000;
       changed=true;
     }else if(now>=state.auto.nextProactiveAt){
-      deliverMjMessage(pickProactiveText());
+      const proactiveText=pickProactiveText();
       state.auto.nextProactiveAt=now+state.auto.proactiveEvery*1000;
       changed=true;
-      if(currentPage!=='chat') toast(state.profile.mjName+' 主动发来一条消息');
+      if(proactiveText){
+        deliverMjMessage(proactiveText);
+        if(currentPage!=='chat') toast(state.profile.mjName+' 主动发来一条消息');
+      }
     }
   }else if(state.auto.nextProactiveAt){
     state.auto.nextProactiveAt=0;
@@ -3681,7 +3691,7 @@ function mergedTextPool(builtin){
     pool.push(text);
   };
   cardTextPool().forEach(add);
-  (Array.isArray(builtin)?builtin:[]).forEach(add);
+  if(state.cards.useBuiltin!==false) (Array.isArray(builtin)?builtin:[]).forEach(add);
   return pool;
 }
 
@@ -3712,11 +3722,13 @@ function collapseReplyPrefix(text){
 
 function makeMjLetter(refTitle,threadId){
   const cfg=state.letterCfg;
+  const body=buildLetterBody(cfg.count);
+  if(!body) return null;
   const titlePool=mergedTextPool(LETTER_TITLES);
   const title=refTitle?('回信：'+collapseReplyPrefix(refTitle).slice(0,32)):String(shuffle(titlePool)[0]||LETTER_TITLES[0]).slice(0,32);
   const letterId=uid('l');
   const letter={
-    id:letterId,threadId:String(threadId||letterId),from:'mj',title,body:buildLetterBody(cfg.count),ts:Date.now(),read:false
+    id:letterId,threadId:String(threadId||letterId),from:'mj',title,body,ts:Date.now(),read:false
   };
   state.letters.items.push(letter);
   updateEnvelopeBadge();
@@ -4448,7 +4460,13 @@ function manageCardsBody(selectedGroup){
         '<div class="manage-card"><span>'+esc(i.text)+'</span><button type="button" data-del-card="'+attr(i.id)+'" aria-label="删除字卡"><svg class="icon"><use href="#i-x"/></svg></button></div>'
       ).join(''):'<div class="empty-mini" style="padding:8px">这一组还没有字卡</div>')+'</div></div>';
   }).join('');
-  return '<div class="form-block"><h4>新增分组</h4><div class="form-inline">'+
+  const useBuiltin=state.cards.useBuiltin!==false;
+  return '<div class="form-block"><div class="setting-row">'+
+      '<div class="setting-copy"><span class="setting-name">使用内置字卡</span>'+
+      '<span class="setting-desc">关闭后，聊天和回信只从你添加的字卡里抽取</span></div>'+
+      '<div class="setting-control"><button class="switch" id="builtinCardsSwitch" type="button" role="switch" aria-checked="'+(useBuiltin?'true':'false')+'" aria-label="使用内置字卡"><span class="sr-only">使用内置字卡</span></button></div>'+
+    '</div></div>'+
+    '<div class="form-block"><h4>新增分组</h4><div class="form-inline">'+
       '<input class="text-input" id="newGroupInput" maxlength="12" placeholder="例如：晚安、想念、日常">'+
       '<button class="soft-btn" id="addGroupBtn" type="button">新建</button></div>'+
       '<div class="group-add-row">'+tags+'</div></div>'+
@@ -4482,6 +4500,14 @@ function openCardManager(selectedGroup){
         toast('分组已创建');
       });
       newGroup.addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault();$('#addGroupBtn',sheet).click();} });
+      $('#builtinCardsSwitch',sheet).addEventListener('click',()=>{
+        const next=state.cards.useBuiltin===false;
+        state.cards.useBuiltin=next;
+        $('#builtinCardsSwitch',sheet).setAttribute('aria-checked',next?'true':'false');
+        scheduleSave();
+        if(!next&&!state.cards.items.length) toast('内置字卡已关闭，建议先添加一些字卡');
+        else toast(next?'已开启内置字卡':'已关闭内置字卡');
+      });
       $('#addCardsSubmit',sheet).addEventListener('click',()=>{
         const group=$('#cardTargetGroup',sheet).value;
         const raw=$('#newCardsInput',sheet).value;
