@@ -32,6 +32,12 @@
   --nav-h:62px;
   --radius:15px;
   --shadow:0 12px 40px rgba(38,38,44,.08);
+  --bubble-his-bg:#f4f4f6;
+  --bubble-his-color:var(--ink);
+  --bubble-his-radius:13px 13px 13px 4px;
+  --bubble-my-bg:linear-gradient(145deg,var(--accent),var(--accent-deep));
+  --bubble-my-color:#fff;
+  --bubble-my-radius:13px 13px 4px 13px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
@@ -284,8 +290,8 @@ body[data-chatbg="custom"] .composer-wrap{background:rgba(255,255,255,.85)}
 .msg-row.me .msg-body{align-items:flex-end}
 .msg-row:last-child{margin-bottom:3px}
 .bubble{
-  position:relative;max-width:100%;padding:8px 11px;border-radius:13px 13px 13px 4px;
-  background:#f4f4f6;color:var(--ink);font-size:var(--font-chat);line-height:1.62;
+  position:relative;max-width:100%;padding:8px 11px;border-radius:var(--bubble-his-radius);
+  background:var(--bubble-his-bg);color:var(--bubble-his-color);font-size:var(--font-chat);line-height:1.62;
   word-break:break-word;white-space:pre-wrap;
   box-shadow:0 1px 0 rgba(30,30,36,.03);
   -webkit-touch-callout:none;
@@ -293,8 +299,8 @@ body[data-chatbg="custom"] .composer-wrap{background:rgba(255,255,255,.85)}
   user-select:none;
 }
 .msg-row.me .bubble{
-  border-radius:13px 13px 4px 13px;color:#fff;
-  background:linear-gradient(145deg,var(--accent),var(--accent-deep));
+  border-radius:var(--bubble-my-radius);color:var(--bubble-my-color);
+  background:var(--bubble-my-bg);
   box-shadow:0 4px 14px rgba(var(--accent-rgb),.16);
 }
 .bubble.sticker-bubble{background:transparent!important;box-shadow:none!important;padding:1px 0}
@@ -321,7 +327,7 @@ body[data-chatbg="custom"] .composer-wrap{background:rgba(255,255,255,.85)}
 .msg-row.me .msg-meta{justify-content:flex-end}
 .msg-meta .read-mark{color:var(--accent);opacity:.92}
 .typing-row .bubble{
-  display:flex;align-items:center;gap:4px;min-height:33px;padding:9px 13px;background:#f4f4f6;
+  display:flex;align-items:center;gap:4px;min-height:33px;padding:9px 13px;background:var(--bubble-his-bg);
 }
 .typing-dots{display:flex;align-items:center;gap:3px}
 .typing-dots i{
@@ -789,6 +795,12 @@ input[type="range"]::-moz-range-thumb{
 }
 .wallpaper-option span{display:block;padding:4px 2px 1px;color:var(--muted);font-size:8.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wallpaper-option.active span{color:var(--accent)}
+.wallpaper-option .bubble-thumb{display:flex;align-items:center;justify-content:space-between;height:43px;border-radius:6px;background:#fafafa;border:1px solid rgba(255,255,255,.8);padding:0 7px;gap:5px;overflow:hidden}
+.wallpaper-option .bubble-thumb .mini-his,.wallpaper-option .bubble-thumb .mini-me{display:block;height:15px;min-width:24px;max-width:40px;padding:0}
+.bubble-custom-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:2px}
+.bubble-ctl{display:flex;flex-direction:column;gap:4px;font-size:9px;color:var(--muted)}
+.bubble-ctl input[type=color]{width:40px;height:32px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff;cursor:pointer}
+.bubble-ctl input[type=number]{width:68px;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:12px}
 .wp-white{background:#fff;box-shadow:inset 0 0 0 1px #ececef}
 .wp-warm{background:radial-gradient(circle at 20% 15%,#e7c99c,transparent 57%),linear-gradient(145deg,#f8f1e6,#efe4d3)}
 .wp-petal{background:radial-gradient(ellipse 10px 6px at 30% 35%,rgba(96,125,165,.35) 0 60%,transparent 62%),radial-gradient(ellipse 8px 5px at 72% 68%,rgba(110,120,145,.3) 0 60%,transparent 62%),#f3f6fb}
@@ -1635,6 +1647,20 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
               <div class="wallpaper-grid" id="chatBgGrid"></div>
             </div>
             <div class="setting-row" style="display:block;padding-top:9px">
+              <div class="setting-copy" style="margin-bottom:8px">
+                <span class="setting-name">聊天气泡</span>
+                <span class="setting-desc">他的与你的消息气泡样式，可选预设或自定义颜色与圆角</span>
+              </div>
+              <div class="wallpaper-grid" id="bubbleGrid"></div>
+              <div id="bubbleCustomRow" style="display:none">
+                <div class="bubble-custom-controls">
+                  <label class="bubble-ctl"><span>他的气泡</span><input type="color" id="bubbleHisColor" value="#f4f4f6"></label>
+                  <label class="bubble-ctl"><span>我的气泡</span><input type="color" id="bubbleMyColor" value="#ff7a9c"></label>
+                  <label class="bubble-ctl"><span>圆角(px)</span><input type="number" id="bubbleRadiusInput" min="0" max="40" step="1" placeholder="16"></label>
+                </div>
+              </div>
+            </div>
+            <div class="setting-row" style="display:block;padding-top:9px">
               <div class="font-row">
                 <div class="font-copy"><b>主界面字号</b><span>内容与设置</span></div>
                 <div class="font-slider">
@@ -1955,6 +1981,15 @@ const CHAT_BACKGROUNDS = [
   {id:'dot',name:'细点'},
   {id:'custom',name:'自定义',custom:true}
 ];
+const BUBBLE_PRESETS = [
+  {id:'classic',name:'经典',hisBg:'#f4f4f6',hisColor:'var(--ink)',hisRadius:'13px 13px 13px 4px',myBg:'linear-gradient(145deg,var(--accent),var(--accent-deep))',myColor:'#fff',myRadius:'13px 13px 4px 13px'},
+  {id:'round',name:'圆润',hisBg:'#f4f4f6',hisColor:'var(--ink)',hisRadius:'20px',myBg:'linear-gradient(145deg,var(--accent),var(--accent-deep))',myColor:'#fff',myRadius:'20px'},
+  {id:'square',name:'直角',hisBg:'#eef0f3',hisColor:'var(--ink)',hisRadius:'5px',myBg:'var(--accent)',myColor:'#fff',myRadius:'5px'},
+  {id:'paper',name:'纸笺',hisBg:'#f7f0e6',hisColor:'#5b4a3a',hisRadius:'12px 12px 12px 3px',myBg:'#c98a5b',myColor:'#fff',myRadius:'12px 12px 3px 12px'},
+  {id:'dark',name:'深色',hisBg:'#3a3a42',hisColor:'#f0f0f3',hisRadius:'13px 13px 13px 4px',myBg:'linear-gradient(145deg,var(--accent),var(--accent-deep))',myColor:'#fff',myRadius:'13px 13px 4px 13px'},
+  {id:'mint',name:'清新',hisBg:'#e8f3ee',hisColor:'#2f5d4a',hisRadius:'16px 16px 16px 5px',myBg:'#5bbf95',myColor:'#fff',myRadius:'16px 16px 5px 16px'},
+  {id:'custom',name:'自定义',hisBg:'#f4f4f6',hisColor:'var(--ink)',hisRadius:'16px',myBg:'#ff7a9c',myColor:'#fff',myRadius:'16px',custom:true}
+];
 
 /* ---------- 基础工具 ---------- */
 const $ = (sel,root=document)=>root.querySelector(sel);
@@ -2157,6 +2192,7 @@ function freshState(){
     theme:{
       accent:DEFAULT_ACCENT,icon:DEFAULT_ICON,iconWeight:1.7,
       wallpaper:'white',chatBg:'white',
+      bubblePreset:'classic',bubbleHisBg:'',bubbleMyBg:'',bubbleRadius:'',
       mainFont:12,chatFont:12.5,
       customWallpaper:'',customChatBg:''
     },
@@ -2233,6 +2269,11 @@ function hydrate(raw){
   safe.theme.customChatBg=safeImage(safe.theme.customChatBg);
   if(safe.theme.wallpaper==='custom'&&!safe.theme.customWallpaper) safe.theme.wallpaper='white';
   if(safe.theme.chatBg==='custom'&&!safe.theme.customChatBg) safe.theme.chatBg='white';
+  safe.theme.bubblePreset=BUBBLE_PRESETS.some(p=>p.id===safe.theme.bubblePreset)?safe.theme.bubblePreset:'classic';
+  safe.theme.bubbleHisBg=/^#[0-9a-f]{6}$/i.test(safe.theme.bubbleHisBg)?safe.theme.bubbleHisBg:'';
+  safe.theme.bubbleMyBg=/^#[0-9a-f]{6}$/i.test(safe.theme.bubbleMyBg)?safe.theme.bubbleMyBg:'';
+  const br=Number(safe.theme.bubbleRadius);
+  safe.theme.bubbleRadius=(safe.theme.bubbleRadius!==''&&!isNaN(br))?String(clamp(br,0,40)):'';
 
   const chatRaw=(src.chat&&typeof src.chat==='object')?src.chat:{};
   safe.chat={...base.chat,...chatRaw};
@@ -2640,6 +2681,11 @@ function cacheUI(){
   ui.iconWeightSegmented=document.getElementById('iconWeightSegmented');
   ui.wallpaperGrid=document.getElementById('wallpaperGrid');
   ui.chatBgGrid=document.getElementById('chatBgGrid');
+  ui.bubbleGrid=document.getElementById('bubbleGrid');
+  ui.bubbleCustomRow=document.getElementById('bubbleCustomRow');
+  ui.bubbleHisColor=document.getElementById('bubbleHisColor');
+  ui.bubbleMyColor=document.getElementById('bubbleMyColor');
+  ui.bubbleRadiusInput=document.getElementById('bubbleRadiusInput');
   ui.mainFontRange=document.getElementById('mainFontRange');
   ui.chatFontRange=document.getElementById('chatFontRange');
   ui.mainFontValue=document.getElementById('mainFontValue');
@@ -2665,6 +2711,22 @@ function cacheUI(){
 }
 
 /* ---------- 主题与资料 ---------- */
+function bubblePresetById(id){ return BUBBLE_PRESETS.find(p=>p.id===id)||BUBBLE_PRESETS[0]; }
+function getBubbleValues(presetId){
+  const p=bubblePresetById(presetId);
+  let hisBg=p.hisBg,hisColor=p.hisColor,hisRadius=p.hisRadius;
+  let myBg=p.myBg,myColor=p.myColor,myRadius=p.myRadius;
+  if(presetId==='custom'){
+    if(/^#[0-9a-f]{6}$/i.test(state.theme.bubbleHisBg)) hisBg=state.theme.bubbleHisBg;
+    const myHex=/^#[0-9a-f]{6}$/i.test(state.theme.bubbleMyBg)?state.theme.bubbleMyBg:'';
+    if(myHex){ myBg=myHex; myColor=readableTone(myHex,4.0); }
+    hisColor='var(--ink)';
+    const raw=state.theme.bubbleRadius;
+    if(raw!==''&&!isNaN(Number(raw))){ const r=clamp(Number(raw),0,40); hisRadius=r+'px'; myRadius=r+'px'; }
+  }
+  return {hisBg,hisColor,hisRadius,myBg,myColor,myRadius};
+}
+function resolveBubble(){ return getBubbleValues(state.theme.bubblePreset); }
 function applyTheme(){
   const t=state.theme;
   const root=document.documentElement;
@@ -2693,6 +2755,13 @@ function applyTheme(){
   }else{
     ui.app.style.removeProperty('--custom-chat');
   }
+  const bv=resolveBubble();
+  root.style.setProperty('--bubble-his-bg',bv.hisBg);
+  root.style.setProperty('--bubble-his-color',bv.hisColor);
+  root.style.setProperty('--bubble-his-radius',bv.hisRadius);
+  root.style.setProperty('--bubble-my-bg',bv.myBg);
+  root.style.setProperty('--bubble-my-color',bv.myColor);
+  root.style.setProperty('--bubble-my-radius',bv.myRadius);
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta) meta.setAttribute('content',t.accent==='#ffffff'?'#ffffff':accent);
   syncRangeFill(ui.mainFontRange);
@@ -3599,6 +3668,14 @@ function renderSettings(){
   });
   renderWallpaperGrid();
   renderChatBgGrid();
+  renderBubbleGrid();
+  const bubbleCustomOn=state.theme.bubblePreset==='custom';
+  if(ui.bubbleCustomRow) ui.bubbleCustomRow.style.display=bubbleCustomOn?'block':'none';
+  if(bubbleCustomOn){
+    ui.bubbleHisColor.value=/^#[0-9a-f]{6}$/i.test(state.theme.bubbleHisBg)?state.theme.bubbleHisBg:'#f4f4f6';
+    ui.bubbleMyColor.value=/^#[0-9a-f]{6}$/i.test(state.theme.bubbleMyBg)?state.theme.bubbleMyBg:'#ff7a9c';
+    if(document.activeElement!==ui.bubbleRadiusInput) ui.bubbleRadiusInput.value=state.theme.bubbleRadius;
+  }
   ui.mainFontRange.value=String(state.theme.mainFont);
   ui.chatFontRange.value=String(state.theme.chatFont);
   ui.mainFontValue.textContent=state.theme.mainFont+'px';
@@ -3660,6 +3737,19 @@ function renderChatBgGrid(){
     return '<button class="wallpaper-option'+(active?' active':'')+'" type="button" data-chatbg="'+w.id+'"><span class="wallpaper-thumb" style="'+style+'">'+
       (w.id==='custom'&&!state.theme.customChatBg?'<svg class="icon"><use href="#i-upload"/></svg>':'')+
       '</span><span>'+esc(w.name)+'</span></button>';
+  }).join('');
+}
+
+function renderBubbleGrid(){
+  if(!ui.bubbleGrid) return;
+  ui.bubbleGrid.innerHTML=BUBBLE_PRESETS.map(p=>{
+    const active=state.theme.bubblePreset===p.id;
+    const v=getBubbleValues(p.id);
+    return '<button class="wallpaper-option'+(active?' active':'')+'" type="button" data-bubble="'+p.id+'">'+
+      '<span class="bubble-thumb">'+
+        '<span class="mini-his" style="background:'+v.hisBg+';border-radius:'+v.hisRadius+'"></span>'+
+        '<span class="mini-me" style="background:'+v.myBg+';border-radius:'+v.myRadius+'"></span>'+
+      '</span><span>'+esc(p.name)+'</span></button>';
   }).join('');
 }
 
@@ -5327,6 +5417,35 @@ function wireEvents(){
     applyTheme();
     renderSettings();
     scheduleSave();
+  });
+  ui.bubbleGrid.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-bubble]');
+    if(!btn) return;
+    const id=btn.dataset.bubble;
+    if(!BUBBLE_PRESETS.some(p=>p.id===id)) return;
+    if(id==='custom'){
+      if(!/^#[0-9a-f]{6}$/i.test(state.theme.bubbleHisBg)) state.theme.bubbleHisBg='#f4f4f6';
+      if(!/^#[0-9a-f]{6}$/i.test(state.theme.bubbleMyBg)){
+        state.theme.bubbleMyBg=relativeLuminance(state.theme.accent)>0.9?'#ff7a9c':state.theme.accent;
+      }
+    }
+    state.theme.bubblePreset=id;
+    applyTheme();
+    renderSettings();
+    scheduleSave();
+  });
+  if(ui.bubbleHisColor) ui.bubbleHisColor.addEventListener('input',()=>{
+    state.theme.bubbleHisBg=ui.bubbleHisColor.value;
+    applyTheme(); renderBubbleGrid(); scheduleSave();
+  });
+  if(ui.bubbleMyColor) ui.bubbleMyColor.addEventListener('input',()=>{
+    state.theme.bubbleMyBg=ui.bubbleMyColor.value;
+    applyTheme(); renderBubbleGrid(); scheduleSave();
+  });
+  if(ui.bubbleRadiusInput) ui.bubbleRadiusInput.addEventListener('input',()=>{
+    const raw=ui.bubbleRadiusInput.value.trim();
+    state.theme.bubbleRadius=(raw!==''&&!isNaN(Number(raw)))?String(clamp(Number(raw),0,40)):'';
+    applyTheme(); renderBubbleGrid(); scheduleSave();
   });
   $('#uploadWallpaperBtn').addEventListener('click',()=>uploadBackground('wallpaper'));
   $('#uploadChatBgBtn').addEventListener('click',()=>uploadBackground('chat'));
