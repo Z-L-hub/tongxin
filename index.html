@@ -231,6 +231,10 @@ body[data-wallpaper="custom"] #app::before{
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .avatar.sm{width:29px;height:29px;font-size:9.5px}
 .avatar.lg{width:50px;height:50px;font-size:14px}
+#chatAvatarWrap{display:inline-flex;border-radius:50%;cursor:pointer;transition:transform .16s ease}
+#chatAvatarWrap:hover{transform:translateY(-1px)}
+#chatAvatarWrap:active{transform:scale(.93)}
+#chatAvatarWrap:focus-visible{outline:2px solid rgba(var(--accent-rgb),.42);outline-offset:3px}
 #chatAvatarWrap .avatar{width:38px;height:38px;font-size:11.5px}
 
 .chat-stream{
@@ -330,6 +334,18 @@ body[data-chatbg="custom"] .composer-wrap{background:rgba(255,255,255,.85)}
 @keyframes msgIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .msg-row.pulse .bubble{animation:pulse 1.2s ease}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}35%{box-shadow:0 0 0 5px rgba(var(--accent-rgb),.12)}}
+.msg-row.pat-row{justify-content:center;margin:2px 0 16px}
+.pat-note{
+  display:inline-flex;align-items:center;gap:6px;max-width:88%;
+  padding:5px 10px;border-radius:999px;
+  background:rgba(var(--accent-rgb),.06);border:1px solid rgba(var(--accent-rgb),.13);
+  color:var(--muted);font-size:9.5px;line-height:1.55;
+  box-shadow:0 1px 0 rgba(30,30,36,.02);
+}
+.pat-note .icon{width:12px;height:12px;color:var(--accent);opacity:.8;flex:none}
+.pat-note span{min-width:0;word-break:break-word}
+.pat-note time{flex:none;color:var(--faint);font-size:8px;letter-spacing:.02em}
+.pat-note time::before{content:"·";margin-right:4px}
 
 .composer-wrap{
   flex:none;padding:9px 11px calc(9px + env(safe-area-inset-bottom));
@@ -381,6 +397,39 @@ body[data-chatbg="custom"] .composer-wrap{background:rgba(255,255,255,.85)}
 .send-btn:active{transform:scale(.95)}
 .send-btn .icon{width:18px;height:18px;stroke-width:1.55;margin-left:-1px}
 .composer-hint{font-size:8.5px;color:var(--faint);text-align:center;margin:5px 0 0;letter-spacing:.03em}
+
+/* 通话 */
+.call-screen{z-index:250;background:radial-gradient(120% 90% at 50% 0%,rgba(var(--accent-rgb),.11),#fff 58%)}
+.call-shell{width:100%;max-width:760px;height:100%;margin:0 auto;display:flex;flex-direction:column;min-height:0}
+.call-stage{
+  flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:32px 24px calc(38px + env(safe-area-inset-bottom));text-align:center;
+}
+.call-avatar{position:relative;margin-bottom:18px}
+.call-avatar .avatar{width:88px;height:88px;font-size:30px;box-shadow:0 16px 40px rgba(var(--accent-rgb),.22)}
+.call-avatar::before,.call-avatar::after{
+  content:"";position:absolute;border-radius:50%;border:1px solid rgba(var(--accent-rgb),.14);
+  animation:callPulse 2.4s ease-out infinite;
+}
+.call-avatar::before{inset:-15px}
+.call-avatar::after{inset:-29px;border-color:rgba(var(--accent-rgb),.07);animation-delay:.6s}
+@keyframes callPulse{0%{transform:scale(.84);opacity:.85}100%{transform:scale(1.12);opacity:0}}
+.call-name{font-size:calc(var(--font-main) + 8px);font-weight:650;color:var(--ink);line-height:1.3}
+.call-status{margin-top:7px;color:var(--muted);font-size:11px;line-height:1.5}
+.call-timer{margin-top:13px;color:var(--accent);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.call-actions{display:flex;align-items:center;justify-content:center;gap:38px;margin-top:46px;min-height:88px}
+.call-action{display:flex;flex-direction:column;align-items:center;gap:9px;color:var(--muted);font-size:10px;line-height:1.2}
+.call-round{
+  width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(145deg,var(--accent),var(--accent-deep));
+  box-shadow:0 10px 24px rgba(var(--accent-rgb),.24);transition:transform .15s ease;
+}
+.call-action:active .call-round{transform:scale(.95)}
+.call-action.decline .call-round,.call-action.hangup .call-round{
+  background:linear-gradient(145deg,#c2544b,#a73e37);box-shadow:0 10px 24px rgba(167,62,55,.22);
+}
+.call-round .icon{width:24px;height:24px;stroke-width:1.7}
+.call-action.decline .call-round .icon,.call-action.hangup .call-round .icon{transform:rotate(135deg)}
 
 @media (max-width:430px){
   .chat-header{padding-left:14px;padding-right:13px;min-height:61px}
@@ -479,6 +528,7 @@ body[data-chatbg="custom"] .composer-wrap{background:rgba(255,255,255,.85)}
 .setting-name{display:block;font-size:10.5px;line-height:1.4;color:var(--ink)}
 .setting-desc{display:block;margin-top:1px;color:var(--faint);font-size:8.5px;line-height:1.45}
 .setting-control{flex:none;display:flex;align-items:center;gap:6px}
+.setting-suffix{color:var(--faint);font-size:10px;line-height:1;flex:none}
 .select,.text-input,.number-input{
   height:29px;border:1px solid var(--line-strong);border-radius:7px;
   background:#fff;color:var(--ink);font-size:10px;padding:4px 8px;
@@ -602,19 +652,6 @@ input[type="range"]::-moz-range-thumb{
 }
 .mood-clear.active{border-color:rgba(var(--accent-rgb),.38);background:rgba(var(--accent-rgb),.04);color:var(--accent)}
 .mood-clear-mark{font-size:8px;color:var(--accent)}
-.preset-row{
-  display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;
-  background:#fafafa;border:1px solid #eeeef1;
-}
-.card-search-row{display:flex;gap:8px;align-items:center;margin-top:10px}
-.card-search-row .text-input{flex:1;min-width:0}
-.preset-orb{
-  width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;
-  color:var(--accent);background:rgba(var(--accent-rgb),.08);font-size:11px;font-weight:650;
-}
-.preset-copy{min-width:0;flex:1}
-.preset-copy b{display:block;font-size:11px;font-weight:550;line-height:1.4}
-.preset-copy span{display:block;color:var(--faint);font-size:8.5px;line-height:1.4}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{
   display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:7px;
@@ -924,6 +961,10 @@ input[type="range"]::-moz-range-thumb{
   transition:background .15s ease,border-color .15s ease;
 }
 .card-pick:hover{background:#fff;border-color:rgba(var(--accent-rgb),.26);color:var(--ink)}
+.card-search{margin-top:10px;height:32px}
+.card-search-results{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.card-search-results .card-pick{max-width:100%}
+.card-pick small{display:block;margin-top:1px;color:var(--faint);font-size:8px;font-weight:400;line-height:1.35}
 .picker-sticky-wrap{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
 .picker-sticker{
   aspect-ratio:1/1;border-radius:10px;background:#fafafa;border:1px solid #eeeef1;
@@ -960,10 +1001,34 @@ input[type="range"]::-moz-range-thumb{
 .manage-card button{width:19px;height:19px;display:grid;place-items:center;color:var(--faint);flex:none;border-radius:50%}
 .manage-card button:hover{color:#b4443c;background:#f2f2f5}
 .manage-card button .icon{width:11px;height:11px}
-.preset-card-list{display:flex;flex-direction:column;gap:1px;counter-reset:pc}
-.preset-card-list p{margin:0;padding:6px 2px;border-bottom:1px dashed #ececef;color:var(--ink-soft);font-size:9.5px;line-height:1.6}
-.preset-card-list p:last-child{border-bottom:0}
-.preset-card-list p::before{counter-increment:pc;content:counter(pc,decimal-leading-zero);color:var(--faint);font-size:8px;margin-right:7px}
+.pat-list{display:flex;flex-direction:column;gap:6px;margin:0 0 13px}
+.pat-item{
+  display:flex;align-items:center;gap:4px;min-height:42px;padding:4px 5px 4px 11px;
+  border-radius:9px;background:#fafafa;border:1px solid #eeeef1;
+  transition:background .15s ease,border-color .15s ease;
+}
+.pat-item:hover{background:#fff;border-color:rgba(var(--accent-rgb),.22)}
+.pat-use{
+  flex:1;min-width:0;text-align:left;padding:7px 0;
+  color:var(--ink-soft);font-size:10.5px;line-height:1.55;word-break:break-word;
+}
+.pat-use:hover{color:var(--accent)}
+.pat-item-actions{display:flex;gap:1px;flex:none}
+.pat-icon-btn{width:25px;height:25px;border-radius:7px;display:grid;place-items:center;color:var(--faint)}
+.pat-icon-btn:hover{background:#fff;color:var(--accent)}
+.pat-icon-btn.danger:hover{color:#b4443c}
+.pat-icon-btn .icon{width:12px;height:12px}
+.pat-item-editing{padding:5px 5px 5px 7px}
+.pat-item-editing .text-input{flex:1;min-width:0;height:29px;font-size:10.5px}
+.pat-empty{padding:14px 6px;text-align:center;color:var(--faint);font-size:9.5px;line-height:1.6}
+.pat-add-block{margin-top:12px;margin-bottom:0}
+.mj-pat-entry{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;padding:9px 10px;
+  border-radius:9px;background:var(--soft);border:1px solid var(--line);
+}
+.mj-pat-entry-copy{min-width:0}
+.mj-pat-entry-copy b{display:block;font-size:10px;font-weight:600;color:var(--ink-soft)}
+.mj-pat-entry-copy span{display:block;margin-top:2px;color:var(--faint);font-size:8.5px;line-height:1.45}
 .group-add-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .group-tag{
   display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:6px;
@@ -1052,6 +1117,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
   <symbol id="i-content" viewBox="0 0 24 24"><rect x="4" y="4" width="10" height="10" rx="2.4"/><path d="M10 20h7.6A2.4 2.4 0 0 0 20 17.6V10"/><path d="M7.2 9.2h3.6M9 7.4v3.6"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M18.5 7H20M4 17h2M9.5 17H20"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="7.5" cy="17" r="2.3"/></symbol>
   <symbol id="i-envelope" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.3"/><path d="m4.2 7.2 6.5 5.1a2.2 2.2 0 0 0 2.6 0l6.5-5.1"/><path d="m4.5 17 4.8-4.1M19.5 17l-4.8-4.1"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M7.4 3.8 9.7 8a1.8 1.8 0 0 1-.4 2.1l-1.3 1.2a13 13 0 0 0 4.7 4.7l1.2-1.3a1.8 1.8 0 0 1 2.1-.4l4.2 2.3a1.8 1.8 0 0 1 .9 2l-.6 2a1.8 1.8 0 0 1-2 1.4C10.7 21.2 2.8 13.3 2 5.5a1.8 1.8 0 0 1 1.4-2l2-.6a1.8 1.8 0 0 1 2 .9Z"/></symbol>
   <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7"/><path d="M8.6 14.4a4.2 4.2 0 0 0 6.8 0M9 9.8h.01M15 9.8h.01"/></symbol>
   <symbol id="i-cards" viewBox="0 0 24 24"><rect x="4" y="3.5" width="12.5" height="16" rx="2.2"/><path d="M8.3 7.5h4M8.3 11h5.8M8.3 14.5h3.3"/><path d="M18.2 7.2h.3A1.5 1.5 0 0 1 20 8.7v9.8a2 2 0 0 1-2 2H9.5"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.2 13.8"/><path d="M21 3 14.1 21l-3.9-7.2L3 10Z"/></symbol>
@@ -1082,7 +1148,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
       <div class="chat-inner">
         <header class="chat-header">
           <div class="chat-person">
-            <span id="chatAvatarWrap"></span>
+            <span id="chatAvatarWrap" role="button" tabindex="0" aria-label="拍一拍" title="拍一拍"></span>
             <div class="person-copy">
               <div class="person-line">
                 <h1 id="chatName">mj</h1>
@@ -1110,6 +1176,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
               <span class="mail-badge" id="mailBadge" hidden>0</span>
             </button>
             <textarea id="messageInput" rows="1" placeholder="写点什么…" aria-label="输入消息"></textarea>
+            <button class="mini-icon tool-icon" id="openCallBtn" type="button" aria-label="打电话"><svg class="icon"><use href="#i-phone"/></svg></button>
             <button class="mini-icon tool-icon" id="openStickersBtn" type="button" aria-label="表情包"><svg class="icon"><use href="#i-smile"/></svg></button>
             <button class="send-btn" id="sendBtn" type="button" aria-label="发送">
               <svg class="icon"><use href="#i-send"/></svg>
@@ -1188,13 +1255,13 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:1px">
                 <div class="setting-copy">
                   <span class="setting-name">他的信件内回复条数</span>
-                  <span class="setting-desc">每次随机回复 1~n 条，n 可自由设置，不限上限</span>
+                  <span class="setting-desc">1~60 条之间，可自由选择</span>
                 </div>
-                <span class="count-badge" id="letterCountBadge">1~3 条</span>
+                <span class="count-badge" id="letterCountBadge">3 条</span>
               </div>
               <div class="count-control">
                 <input type="range" id="letterCountRange" min="1" max="60" step="1" value="3" aria-label="他的信件内回复条数">
-                <input class="number-input" id="letterCountNumber" type="number" min="1" step="1" value="3" aria-label="输入最大回复条数">
+                <input class="number-input" id="letterCountNumber" type="number" min="1" max="60" step="1" value="3" aria-label="输入回复条数">
               </div>
             </div>
           </div>
@@ -1210,25 +1277,26 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             </div>
             <button class="soft-btn" id="manageCardsBtn" type="button">管理</button>
           </div>
-          <div class="preset-row">
-            <span class="preset-orb">日</span>
-            <div class="preset-copy">
-              <b>日常生活 · 预设字卡</b>
-              <span>50 条温柔的日常句子</span>
-            </div>
-            <button class="switch" id="presetCardsSwitch" type="button" role="switch" aria-checked="true" aria-label="开启预设字卡"><span class="sr-only">开启预设字卡</span></button>
+          <div class="search-box card-search">
+            <svg class="icon"><use href="#i-search"/></svg>
+            <input id="cardSearchInput" type="search" placeholder="搜索字卡或分组" autocomplete="off" aria-label="搜索字卡">
+            <button class="search-clear" id="cardSearchClear" type="button" aria-label="清空搜索" hidden>
+              <svg class="icon"><use href="#i-x"/></svg>
+            </button>
           </div>
-          <div class="card-search-row">
-            <input class="text-input" id="contentCardSearch" placeholder="搜索字卡，输入关键词即可" autocomplete="off">
-            <button class="quiet-btn" id="contentCardSearchClear" type="button" style="display:none">清除</button>
-          </div>
-          <div id="cardSearchResults" class="hide"></div>
+          <div class="card-search-results hide" id="cardSearchResults"></div>
           <div class="chips" id="cardGroupChips"></div>
           <div class="card-actions">
-            <button class="ghost-btn" id="previewPresetCards" type="button"><svg class="icon"><use href="#i-cards"/></svg>查看预设 50 条</button>
             <button class="ghost-btn" id="addCardsBtn" type="button"><svg class="icon"><use href="#i-plus"/></svg>添加字卡</button>
           </div>
-          <p class="hint">字卡可以按组分类；预设字卡随时可以关闭，不影响自己添加的内容。</p>
+          <div class="mj-pat-entry">
+            <div class="mj-pat-entry-copy">
+              <b>他的拍一拍文案</b>
+              <span id="mjPatSummary">6 条 · 他也会拍拍你</span>
+            </div>
+            <button class="soft-btn" id="manageMjPatsBtn" type="button">管理</button>
+          </div>
+          <p class="hint">字卡可以按组分类；搜索时会同时匹配分组名和字卡内容。</p>
         </div>
       </div>
     </section>
@@ -1256,8 +1324,13 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
                 <span class="setting-desc">发出消息后，他稍等一会儿再回复</span>
               </div>
               <div class="setting-control">
-                <input class="number-input" id="autoDelaySelect" type="number" min="1" step="1" inputmode="numeric" aria-label="普通回复延迟（秒）" style="width:76px">
-                <span style="font-size:10px;color:var(--muted)">秒</span>
+                <input class="number-input" id="autoDelayValue" type="number" min="0" step="any" inputmode="decimal" value="3" aria-label="普通回复延迟数值">
+                <select class="select" id="autoDelayUnit" aria-label="普通回复延迟单位">
+                  <option value="s">秒</option>
+                  <option value="m">分钟</option>
+                  <option value="h">小时</option>
+                  <option value="d">天</option>
+                </select>
               </div>
             </div>
             <div class="setting-row">
@@ -1273,6 +1346,16 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
                   <option value="1-4">1~4 条</option>
                   <option value="1-5">1~5 条</option>
                 </select>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-name">回复后拍一拍概率</span>
+                <span class="setting-desc">他回复完后，可能顺手拍拍你</span>
+              </div>
+              <div class="setting-control">
+                <input class="number-input" id="patChanceInput" type="number" min="0" step="any" inputmode="decimal" value="8" aria-label="他回复后拍一拍概率">
+                <span class="setting-suffix">%</span>
               </div>
             </div>
             <div class="setting-row">
@@ -1342,12 +1425,44 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
           <p class="inline-note" id="autoScheduleHint">回复来自内置的日常语气库，不会上传任何聊天内容。</p>
         </div>
 
+        <div class="card" id="callSettingsCard">
+          <div class="card-head">
+            <span class="card-icon"><svg class="icon"><use href="#i-phone"/></svg></span>
+            <div class="card-title-wrap">
+              <h2 class="card-title">通话设置</h2>
+              <p class="card-desc">想听你声音的时候，他会打来</p>
+            </div>
+          </div>
+          <div class="setting-list">
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-name">拒接频率</span>
+                <span class="setting-desc">每通电话被拒接的百分比，0 表示不拒接</span>
+              </div>
+              <div class="setting-control">
+                <input class="number-input" id="callRejectInput" type="number" min="0" step="any" inputmode="decimal" value="0" aria-label="拒接频率">
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-name">主动来电概率</span>
+                <span class="setting-desc">每分钟判定一次，填写他主动打来的百分比，0 表示不会主动来电</span>
+              </div>
+              <div class="setting-control">
+                <input class="number-input" id="callEveryInput" type="number" min="0" step="any" inputmode="decimal" value="0" aria-label="主动来电概率">
+                <span class="setting-suffix">%</span>
+              </div>
+            </div>
+          </div>
+          <p class="inline-note" id="callScheduleHint">拒接频率 0；主动来电未开启。</p>
+        </div>
+
         <div class="card">
           <div class="card-head">
             <span class="card-icon"><svg class="icon"><use href="#i-storage"/></svg></span>
             <div class="card-title-wrap">
               <h2 class="card-title">存储设置</h2>
-              <p class="card-desc">聊天记录、字卡、信件与设置</p>
+              <p class="card-desc">聊天、信件、通话与所有设置</p>
             </div>
           </div>
           <div class="storage-status">
@@ -1366,7 +1481,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             <button class="ghost-btn" id="saveNowBtn" type="button"><svg class="icon"><use href="#i-check"/></svg>立即保存</button>
             <button class="ghost-btn danger" id="clearDataBtn" type="button"><svg class="icon"><use href="#i-trash"/></svg>清空数据</button>
           </div>
-          <p class="hint" id="storageModeHint">消息不设条数上限；备份文件包含聊天、信件、字卡、表情和所有个人设置。</p>
+          <p class="hint" id="storageModeHint">消息不设条数上限；备份文件包含聊天、信件、通话记录、字卡、表情和所有个人设置。</p>
         </div>
 
         <div class="card">
@@ -1594,6 +1709,18 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
       </div>
     </div>
   </section>
+
+  <section class="screen call-screen" id="callScreen" aria-label="通话">
+    <div class="call-shell">
+      <div class="call-stage">
+        <div class="call-avatar" id="callAvatar"></div>
+        <div class="call-name" id="callName">mj</div>
+        <div class="call-status" id="callStatus">正在呼叫…</div>
+        <div class="call-timer" id="callTimer" hidden>00:00</div>
+        <div class="call-actions" id="callActions"></div>
+      </div>
+    </div>
+  </section>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <input type="file" id="filePicker" hidden>
@@ -1602,59 +1729,6 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
 'use strict';
 
 /* ---------- 静态内容 ---------- */
-const PRESET_CARDS = [
-  '早安，今天也要好好吃饭。',
-  '起床了吗？记得喝一杯温水。',
-  '今天天气怎么样？',
-  '午饭吃了什么？',
-  '记得午休一会儿。',
-  '今天忙不忙？',
-  '刚看到一朵很像你的云。',
-  '路上慢一点，注意安全。',
-  '到家了吗？',
-  '晚上想吃点什么？',
-  '今天有没有发生开心的事？',
-  '如果累了，就靠一会儿。',
-  '我在呢，慢慢说。',
-  '不用急着回复我。',
-  '今天的你也很努力。',
-  '想听听你的声音。',
-  '晚安，做个好梦。',
-  '睡吧，明天见。',
-  '被子盖好，别着凉。',
-  '手机放远一点再睡。',
-  '明早想吃什么？',
-  '周末有想去的地方吗？',
-  '一起散步吧。',
-  '今天想和你分享一件小事。',
-  '刚泡了一杯热茶。',
-  '窗外下雨了。',
-  '记得带伞。',
-  '天冷了，多穿一点。',
-  '今天也要开心。',
-  '我会一直听你说。',
-  '有点想你了。',
-  '你在做什么？',
-  '忙完记得回我。',
-  '别太勉强自己。',
-  '记得按时吃饭。',
-  '少熬夜，好不好？',
-  '今天辛苦了。',
-  '给你留了一盏灯。',
-  '我很喜欢和你聊天。',
-  '谢谢你一直在这里。',
-  '不管多晚，我都在。',
-  '明天也会是好天气。',
-  '想和你一起看晚霞。',
-  '今天走了多少步？',
-  '记得起来活动一下。',
-  '喝点水吧。',
-  '最近的你，好像有点累。',
-  '有我在，别怕。',
-  '我们慢慢来。',
-  '晚安，想见你。'
-];
-
 const DEFAULT_STICKERS = [
   {id:'st-rose',kind:'emoji',value:'🪐',name:'星球'},
   {id:'st-moon',kind:'emoji',value:'🌙',name:'月亮'},
@@ -1878,11 +1952,31 @@ function formatLetterDate(ts){
   if(d.getFullYear()===now.getFullYear()) return (d.getMonth()+1)+'月'+d.getDate()+'日 '+formatTime(ts);
   return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
 }
+const DELAY_UNITS={s:1,m:60,h:3600,d:86400};
+const CALL_CHECK_MS=60000;
+function trimDelayNumber(n){
+  return String(Math.round(n*100)/100);
+}
 function formatDelay(seconds){
-  if(seconds<=0) return '立刻';
-  if(seconds<60) return seconds+' 秒';
-  if(seconds<3600) return Math.round(seconds/60)+' 分钟';
-  return Math.round(seconds/3600)+' 小时';
+  const value=Number(seconds);
+  if(!(value>0)) return '立刻';
+  if(value<60) return trimDelayNumber(value)+' 秒';
+  if(value<3600) return trimDelayNumber(value/60)+' 分钟';
+  if(value<86400) return trimDelayNumber(value/3600)+' 小时';
+  return trimDelayNumber(value/86400)+' 天';
+}
+function delayPartsFromSeconds(seconds){
+  const value=Math.max(0,Number(seconds)||0);
+  if(value>0&&value%86400===0) return {value:value/86400,unit:'d'};
+  if(value>0&&value%3600===0) return {value:value/3600,unit:'h'};
+  if(value>0&&value%60===0) return {value:value/60,unit:'m'};
+  return {value:value,unit:'s'};
+}
+function parseDelayValue(raw){
+  const text=String(raw==null?'':raw).trim();
+  if(text==='') return NaN;
+  const n=Number(text);
+  return Number.isFinite(n)&&n>=0?n:NaN;
 }
 function formatBytes(bytes){
   if(bytes<1024) return bytes+'B';
@@ -1975,6 +2069,22 @@ const DEFAULT_MOODS = [
   {id:'mood_quiet',text:'安静地陪着你'},
   {id:'mood_wait',text:'等你回来'}
 ];
+const DEFAULT_PATS = [
+  {id:'pat_head',text:'拍了拍他的头'},
+  {id:'pat_shoulder',text:'拍了拍他的肩膀'},
+  {id:'pat_hair',text:'揉了揉他的头发'},
+  {id:'pat_cheek',text:'戳了戳他的脸颊'},
+  {id:'pat_hug',text:'轻轻抱了抱他'},
+  {id:'pat_back',text:'拍了拍他的背'}
+];
+const DEFAULT_MJ_PATS = [
+  {id:'mjpat_head',text:'拍了拍你的头'},
+  {id:'mjpat_hair',text:'揉了揉你的头发'},
+  {id:'mjpat_cheek',text:'戳了戳你的脸颊'},
+  {id:'mjpat_hug',text:'轻轻抱了抱你'},
+  {id:'mjpat_shoulder',text:'拍了拍你的肩膀'},
+  {id:'mjpat_back',text:'拍了拍你的背'}
+];
 function freshState(){
   return {
     app:'同心',
@@ -1983,7 +2093,7 @@ function freshState(){
     updatedAt:Date.now(),
     profile:{
       selfName:'我',mjName:'mj',selfAvatar:'',mjAvatar:'',
-      mjMoods:[],mjMoodId:''
+      mjMoods:DEFAULT_MOODS.map(m=>({...m})),mjMoodId:'mood_listen'
     },
     theme:{
       accent:DEFAULT_ACCENT,icon:DEFAULT_ICON,iconWeight:1.7,
@@ -2001,7 +2111,7 @@ function freshState(){
       readAt:0
     },
     auto:{
-      enabled:true,delay:3,count:'1-2',
+      enabled:true,delay:3,delayValue:3,delayUnit:'s',count:'1-2',
       proactive:false,proactiveEvery:180,nextProactiveAt:0,
       readReceipt:true,notify:false,keepAlive:false
     },
@@ -2010,12 +2120,18 @@ function freshState(){
       proactive:false,proactiveEvery:1800,nextProactiveAt:0,
       pending:[]
     },
+    callCfg:{
+      rejectChance:0,proactiveChance:0,nextCallCheckAt:0
+    },
+    calls:{items:[]},
+    pats:{items:DEFAULT_PATS.map(p=>({...p}))},
+    mjPats:{items:DEFAULT_MJ_PATS.map(p=>({...p}))},
+    patCfg:{replyChance:8},
     letters:{items:[]},
     stickers:DEFAULT_STICKERS.map(s=>({...s})),
     cards:{
       groups:[{id:'mine',name:'我的收藏'}],
-      items:[],
-      presetsEnabled:true
+      items:[]
     }
   };
 }
@@ -2034,7 +2150,7 @@ function hydrate(raw){
   safe.profile.selfAvatar=safeImage(safe.profile.selfAvatar);
   safe.profile.mjAvatar=safeImage(safe.profile.mjAvatar);
   safe.profile.mjMoods=Array.isArray(src.profile&&src.profile.mjMoods)
-    ?src.profile.mjMoods.filter(m=>m&&m.id&&typeof m.text==='string'&&m.text.trim()).map(m=>({id:String(m.id),text:m.text.trim().slice(0,40)})).filter(m=>!DEFAULT_MOODS.some(p=>p.text===m.text)).slice(0,200)
+    ?src.profile.mjMoods.filter(m=>m&&m.id&&typeof m.text==='string'&&m.text.trim()).map(m=>({id:String(m.id),text:m.text.trim().slice(0,40)})).slice(0,200)
     :base.profile.mjMoods;
   safe.profile.mjMoodId=safe.profile.mjMoods.some(m=>m.id===safe.profile.mjMoodId)?safe.profile.mjMoodId:'';
   safe.theme={...base.theme,...(src.theme||{})};
@@ -2058,19 +2174,33 @@ function hydrate(raw){
   safe.chat.messages=Array.isArray(chatRaw.messages)?chatRaw.messages.filter(m=>m&&typeof m==='object'&&m.ts).map(m=>({
     id:m.id||uid('m'),
     from:m.from==='me'?'me':'mj',
-    type:m.type==='sticker'?'sticker':'text',
+    type:m.type==='sticker'?'sticker':(m.type==='pat'?'pat':'text'),
     text:typeof m.text==='string'?m.text:'',
     stickerId:m.stickerId||'',
     quote:m.quote&&typeof m.quote==='object'?{from:m.quote.from==='me'?'me':'mj',text:String(m.quote.text||'')}:null,
     ts:Number(m.ts)||Date.now()
   })):base.chat.messages;
   safe.chat.pending=Array.isArray(chatRaw.pending)?chatRaw.pending.filter(p=>p&&p.text&&Number(p.due)).map(p=>({
-    id:p.id||uid('p'),text:String(p.text),due:Number(p.due)
+    id:p.id||uid('p'),text:String(p.text),due:Number(p.due),patRoll:!!p.patRoll
   })).sort((a,b)=>a.due-b.due):[];
   safe.chat.readAt=Number(chatRaw.readAt)||0;
 
   safe.auto={...base.auto,...(src.auto||{})};
-  safe.auto.delay=Math.max(1,Math.floor(Number(safe.auto.delay)||3));
+  const srcAuto=(src.auto&&typeof src.auto==='object')?src.auto:{};
+  let autoDelaySeconds=Number(srcAuto.delay);
+  if(!Number.isFinite(autoDelaySeconds)||autoDelaySeconds<0) autoDelaySeconds=3;
+  const autoDelayUnit=DELAY_UNITS[srcAuto.delayUnit]?srcAuto.delayUnit:'';
+  const autoDelayValue=parseDelayValue(srcAuto.delayValue);
+  if(autoDelayUnit&&Number.isFinite(autoDelayValue)){
+    safe.auto.delayValue=autoDelayValue;
+    safe.auto.delayUnit=autoDelayUnit;
+    safe.auto.delay=autoDelayValue*DELAY_UNITS[autoDelayUnit];
+  }else{
+    const parts=delayPartsFromSeconds(autoDelaySeconds);
+    safe.auto.delayValue=parts.value;
+    safe.auto.delayUnit=parts.unit;
+    safe.auto.delay=autoDelaySeconds;
+  }
   const modes=['1','1-2','1-3','1-4','1-5'];
   safe.auto.count=modes.includes(safe.auto.count)?safe.auto.count:'1-2';
   safe.auto.proactive=!!safe.auto.proactive;
@@ -2083,13 +2213,64 @@ function hydrate(raw){
 
   safe.letterCfg={...base.letterCfg,...(src.letterCfg||{})};
   safe.letterCfg.delay=clamp(Number(safe.letterCfg.delay)||0,0,86400);
-  safe.letterCfg.count=Math.max(1,Math.floor(Number(safe.letterCfg.count)||3));
+  safe.letterCfg.count=clamp(Number(safe.letterCfg.count)||3,1,60);
   safe.letterCfg.proactive=!!safe.letterCfg.proactive;
   safe.letterCfg.proactiveEvery=clamp(Number(safe.letterCfg.proactiveEvery)||1800,300,86400);
   safe.letterCfg.nextProactiveAt=Number(safe.letterCfg.nextProactiveAt)||0;
   safe.letterCfg.pending=Array.isArray(safe.letterCfg.pending)?safe.letterCfg.pending.filter(p=>p&&Number(p.due)).map(p=>({
     id:p.id||uid('lp'),due:Number(p.due),count:clamp(Number(p.count)||3,1,60),refTitle:String(p.refTitle||'')
   })).sort((a,b)=>a.due-b.due):[];
+
+  const srcCallCfg=(src.callCfg&&typeof src.callCfg==='object')?src.callCfg:{};
+  safe.callCfg={...base.callCfg};
+  const rejectChance=Number(srcCallCfg.rejectChance);
+  safe.callCfg.rejectChance=Number.isFinite(rejectChance)&&rejectChance>=0?rejectChance:0;
+  const proactiveChance=parseDelayValue(srcCallCfg.proactiveChance);
+  if(Number.isFinite(proactiveChance)){
+    safe.callCfg.proactiveChance=proactiveChance;
+  }else{
+    let legacySeconds=Number(srcCallCfg.proactiveEvery);
+    if(!Number.isFinite(legacySeconds)||legacySeconds<=0){
+      const legacyValue=parseDelayValue(srcCallCfg.proactiveValue);
+      const legacyUnit=srcCallCfg.proactiveUnit==='h'?'h':'m';
+      const converted=legacyValue*DELAY_UNITS[legacyUnit];
+      legacySeconds=Number.isFinite(converted)&&converted>0?converted:0;
+    }
+    if(legacySeconds>0){
+      const pct=100*60/legacySeconds;
+      safe.callCfg.proactiveChance=Math.round(Math.min(100,pct)*10000)/10000;
+    }
+  }
+  safe.callCfg.nextCallCheckAt=Number(srcCallCfg.nextCallCheckAt)||0;
+  if(!(safe.callCfg.proactiveChance>0)) safe.callCfg.nextCallCheckAt=0;
+
+  safe.calls={items:[]};
+  const callItems=(src.calls&&Array.isArray(src.calls.items))?src.calls.items:[];
+  safe.calls.items=callItems.filter(c=>c&&Number(c.ts)).map(c=>({
+    id:c.id||uid('call'),
+    dir:c.dir==='in'?'in':'out',
+    status:['completed','declined','missed','cancelled'].includes(c.status)?c.status:'completed',
+    duration:Math.max(0,Math.round(Number(c.duration)||0)),
+    ts:Number(c.ts)||Date.now()
+  })).sort((a,b)=>b.ts-a.ts).slice(0,500);
+
+  safe.pats={items:[]};
+  const patRaw=(src.pats&&Array.isArray(src.pats.items))?src.pats.items:null;
+  safe.pats.items=(patRaw||base.pats.items).filter(p=>p!=null).map(p=>{
+    const text=String(typeof p==='string'?p:(p.text||'')).trim();
+    return {id:(p&&p.id)||uid('pat'),text:text.slice(0,60)};
+  }).filter(p=>p.text);
+
+  safe.mjPats={items:[]};
+  const mjPatRaw=(src.mjPats&&Array.isArray(src.mjPats.items))?src.mjPats.items:null;
+  safe.mjPats.items=(mjPatRaw||base.mjPats.items).filter(p=>p!=null).map(p=>{
+    const text=String(typeof p==='string'?p:(p.text||'')).trim();
+    return {id:(p&&p.id)||uid('mjpat'),text:text.slice(0,60)};
+  }).filter(p=>p.text);
+
+  safe.patCfg={...base.patCfg,...(src.patCfg||{})};
+  const replyChance=parseDelayValue(safe.patCfg.replyChance);
+  safe.patCfg.replyChance=Number.isFinite(replyChance)?replyChance:base.patCfg.replyChance;
 
   safe.letters={items:[]};
   const letterItems=(src.letters&&Array.isArray(src.letters.items))?src.letters.items:[];
@@ -2126,7 +2307,6 @@ function hydrate(raw){
     text:String(i.text).slice(0,500),
     group:safe.cards.groups.some(g=>g.id===i.group)?i.group:'mine'
   })):[];
-  safe.cards.presetsEnabled=safe.cards.presetsEnabled!==false;
   safe.updatedAt=Number(src.updatedAt)||Date.now();
   return safe;
 }
@@ -2261,6 +2441,10 @@ let activeLetterTab='all';
 let letterQuery='';
 let currentLetterId=null;
 let letterReplyContext=null;
+let cardQuery='';
+let callSession=null;
+let callConnectTimer=null;
+let callMissTimer=null;
 let toastTimer=null;
 let confirmResolve=null;
 const ui={};
@@ -2281,7 +2465,17 @@ function cacheUI(){
   ui.quoteClose=document.getElementById('quoteClose');
   ui.mailBadge=document.getElementById('mailBadge');
   ui.openLettersBtn=document.getElementById('openLettersBtn');
+  ui.openCallBtn=document.getElementById('openCallBtn');
   ui.openStickersBtn=document.getElementById('openStickersBtn');
+  ui.callScreen=document.getElementById('callScreen');
+  ui.callAvatar=document.getElementById('callAvatar');
+  ui.callName=document.getElementById('callName');
+  ui.callStatus=document.getElementById('callStatus');
+  ui.callTimer=document.getElementById('callTimer');
+  ui.callActions=document.getElementById('callActions');
+  ui.callRejectInput=document.getElementById('callRejectInput');
+  ui.callEveryInput=document.getElementById('callEveryInput');
+  ui.callScheduleHint=document.getElementById('callScheduleHint');
   ui.chatSettingsBtn=document.getElementById('chatSettingsBtn');
   ui.presenceText=document.getElementById('chatPresenceText');
   ui.stickerGrid=document.getElementById('stickerGrid');
@@ -2295,17 +2489,19 @@ function cacheUI(){
   ui.letterCountNumber=document.getElementById('letterCountNumber');
   ui.letterCountBadge=document.getElementById('letterCountBadge');
   ui.letterScheduleHint=document.getElementById('letterScheduleHint');
-  ui.presetCardsSwitch=document.getElementById('presetCardsSwitch');
-  ui.cardGroupChips=document.getElementById('cardGroupChips');
-  ui.contentCardSearch=document.getElementById('contentCardSearch');
-  ui.contentCardSearchClear=document.getElementById('contentCardSearchClear');
+  ui.cardSearchInput=document.getElementById('cardSearchInput');
+  ui.cardSearchClear=document.getElementById('cardSearchClear');
   ui.cardSearchResults=document.getElementById('cardSearchResults');
+  ui.cardGroupChips=document.getElementById('cardGroupChips');
   ui.manageCardsBtn=document.getElementById('manageCardsBtn');
-  ui.previewPresetCards=document.getElementById('previewPresetCards');
   ui.addCardsBtn=document.getElementById('addCardsBtn');
+  ui.mjPatSummary=document.getElementById('mjPatSummary');
+  ui.manageMjPatsBtn=document.getElementById('manageMjPatsBtn');
   ui.autoEnabledSwitch=document.getElementById('autoEnabledSwitch');
-  ui.autoDelaySelect=document.getElementById('autoDelaySelect');
+  ui.autoDelayValue=document.getElementById('autoDelayValue');
+  ui.autoDelayUnit=document.getElementById('autoDelayUnit');
   ui.autoCountSelect=document.getElementById('autoCountSelect');
+  ui.patChanceInput=document.getElementById('patChanceInput');
   ui.autoProactiveSwitch=document.getElementById('autoProactiveSwitch');
   ui.autoProactiveEvery=document.getElementById('autoProactiveEvery');
   ui.readReceiptSwitch=document.getElementById('readReceiptSwitch');
@@ -2679,6 +2875,14 @@ function renderChat(options){
     }
     const me=msg.from==='me';
     const isSticker=msg.type==='sticker';
+    const isPat=msg.type==='pat';
+    if(isPat){
+      const patText=String(msg.text||'').replace(/^\s*(?:你拍了拍他|他拍了拍你)\s*：\s*/,'');
+      html+='<div class="msg-row pat-row" data-msg-id="'+attr(msg.id)+'" id="msg-'+attr(msg.id)+'">'+
+        '<div class="pat-note"><svg class="icon"><use href="#i-heart"/></svg><span>'+esc(patText)+'</span><time>'+formatTime(msg.ts)+'</time></div>'+
+        '</div>';
+      return;
+    }
     const sticker=isSticker?getSticker(msg.stickerId):null;
     let bubbleContent='';
     if(isSticker){
@@ -2747,9 +2951,11 @@ function scheduleAutoReply(userText){
   const [min,max]=parseCountMode(state.auto.count);
   const count=randomInt(min,max);
   const replies=buildAutoReplies(userText,count);
-  const base=Date.now()+Math.max(0.5,Number(state.auto.delay)||3)*1000;
+  const delayRaw=Number(state.auto.delay);
+  const delaySeconds=Number.isFinite(delayRaw)&&delayRaw>=0?delayRaw:3;
+  const base=Date.now()+delaySeconds*1000;
   replies.forEach((text,i)=>{
-    state.chat.pending.push({id:uid('p'),text,due:base+i*1050});
+    state.chat.pending.push({id:uid('p'),text,due:base+i*1050,patRoll:i===replies.length-1});
   });
   state.chat.pending.sort((a,b)=>a.due-b.due);
   updateHeaderStatus();
@@ -2814,6 +3020,7 @@ function tickTimers(){
   if(state.chat.pending.length&&state.chat.pending[0].due<=now){
     const item=state.chat.pending.shift();
     deliverMjMessage(item.text);
+    if(item.patRoll&&maybeAutoMjPat()&&currentPage!=='chat') toast(state.profile.mjName+' 拍了拍你');
     changed=true;
   }
 
@@ -2833,6 +3040,8 @@ function tickTimers(){
   }
 
   if(processLetterTimers(now)) changed=true;
+  if(processCallTimers(now)) changed=true;
+  updateCallTimer();
 
   if(changed){
     updateHeaderStatus();
@@ -2841,6 +3050,139 @@ function tickTimers(){
     scheduleSave();
     syncScheduleHints();
   }
+}
+
+/* ---------- 通话 ---------- */
+function formatCallDuration(seconds){
+  const total=Math.max(0,Math.floor(Number(seconds)||0));
+  const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;
+  const pad=n=>String(n).padStart(2,'0');
+  return (h?pad(h)+':':'')+pad(m)+':'+pad(s);
+}
+
+function callActionButtons(phase){
+  if(phase==='ringing'){
+    return '<button class="call-action accept" type="button" data-call-accept>'+
+        '<span class="call-round"><svg class="icon"><use href="#i-phone"/></svg></span><span>接听</span></button>'+
+      '<button class="call-action decline" type="button" data-call-decline>'+
+        '<span class="call-round"><svg class="icon"><use href="#i-phone"/></svg></span><span>拒接</span></button>';
+  }
+  return '<button class="call-action hangup" type="button" data-call-hangup>'+
+      '<span class="call-round"><svg class="icon"><use href="#i-phone"/></svg></span><span>挂断</span></button>';
+}
+
+function showCallScreen(){
+  if(!ui.callScreen) return;
+  ui.callAvatar.innerHTML=avatarMarkup('mj');
+  ui.callName.textContent=state.profile.mjName;
+  ui.callTimer.hidden=true;
+  ui.callTimer.textContent='00:00';
+  ui.callScreen.classList.add('show');
+}
+
+function setCallPhaseUI(text,phase){
+  if(!ui.callScreen) return;
+  ui.callStatus.textContent=text;
+  ui.callActions.innerHTML=callActionButtons(phase);
+}
+
+function clearCallTimers(){
+  clearTimeout(callConnectTimer);
+  clearTimeout(callMissTimer);
+  callConnectTimer=null;
+  callMissTimer=null;
+}
+
+function startOutgoingCall(){
+  if(callSession) return;
+  const chance=Math.max(0,Number(state.callCfg.rejectChance)||0);
+  callSession={dir:'out',phase:'dialing',startedAt:Date.now(),connectedAt:0};
+  clearCallTimers();
+  showCallScreen();
+  setCallPhaseUI('正在呼叫 '+state.profile.mjName+'…','dialing');
+  const willReject=chance>0&&Math.random()*100<chance;
+  callConnectTimer=setTimeout(()=>{
+    callConnectTimer=null;
+    if(!callSession||callSession.phase!=='dialing') return;
+    if(willReject) endCall('declined','对方暂时无法接听');
+    else connectCall();
+  },2000+Math.random()*1800);
+}
+
+function startIncomingCall(){
+  if(callSession) return;
+  callSession={dir:'in',phase:'ringing',startedAt:Date.now(),connectedAt:0};
+  clearCallTimers();
+  showCallScreen();
+  setCallPhaseUI('来电…','ringing');
+  callMissTimer=setTimeout(()=>{
+    callMissTimer=null;
+    if(callSession&&callSession.phase==='ringing') endCall('missed','未接来电');
+  },30000);
+}
+
+function connectCall(){
+  if(!callSession) return;
+  clearCallTimers();
+  callSession.phase='connected';
+  callSession.connectedAt=Date.now();
+  ui.callTimer.hidden=false;
+  ui.callTimer.textContent='00:00';
+  setCallPhaseUI('通话中','connected');
+}
+
+function endCall(status,message){
+  if(!callSession) return;
+  clearCallTimers();
+  const session=callSession;
+  callSession=null;
+  const endedAt=Date.now();
+  const duration=session.connectedAt?Math.max(0,Math.round((endedAt-session.connectedAt)/1000)):0;
+  if(!Array.isArray(state.calls.items)) state.calls.items=[];
+  state.calls.items.unshift({id:uid('call'),dir:session.dir,status,duration,ts:endedAt});
+  if(state.calls.items.length>500) state.calls.items.length=500;
+  ui.callScreen.classList.remove('show');
+  renderStorageStats();
+  syncCallHints();
+  persistNow();
+  if(message) toast(message);
+  else if(status==='completed') toast('通话结束 · '+formatCallDuration(duration));
+}
+
+function updateCallTimer(){
+  if(!callSession||callSession.phase!=='connected'||!ui.callTimer) return;
+  const elapsed=Math.floor((Date.now()-callSession.connectedAt)/1000);
+  ui.callTimer.textContent=formatCallDuration(elapsed);
+}
+
+function processCallTimers(now){
+  const cfg=state.callCfg;
+  if(callSession) return false;
+  const chance=Math.max(0,Number(cfg.proactiveChance)||0);
+  if(chance>0){
+    if(!cfg.nextCallCheckAt){
+      cfg.nextCallCheckAt=now+CALL_CHECK_MS;
+      return true;
+    }
+    if(now>=cfg.nextCallCheckAt){
+      cfg.nextCallCheckAt=now+CALL_CHECK_MS;
+      if(Math.random()*100<chance) startIncomingCall();
+      return true;
+    }
+  }else if(cfg.nextCallCheckAt){
+    cfg.nextCallCheckAt=0;
+    return true;
+  }
+  return false;
+}
+
+function syncCallHints(){
+  if(!ui.callScheduleHint||!state) return;
+  const cfg=state.callCfg;
+  const reject=cfg.rejectChance>0?('拒接频率 '+trimDelayNumber(cfg.rejectChance)+'%'):'不会拒接来电';
+  const chance=cfg.proactiveChance>0?('每分钟有 '+trimDelayNumber(cfg.proactiveChance)+'% 的概率主动打来'):'主动来电未开启';
+  const count=state.calls.items.length;
+  ui.callScheduleHint.textContent=reject+'；'+chance+(count?('；已保存 '+count+' 通通话记录。'):'。');
 }
 
 /* ---------- 内容页 ---------- */
@@ -2891,11 +3233,11 @@ function syncContentControls(){
   setSelectValue(ui.letterProactiveEvery,cfg.proactiveEvery,' 秒');
   ui.letterCountRange.value=String(cfg.count);
   ui.letterCountNumber.value=String(cfg.count);
-  ui.letterCountBadge.textContent='1~'+cfg.count+' 条';
-  ui.presetCardsSwitch.setAttribute('aria-checked',state.cards.presetsEnabled?'true':'false');
+  ui.letterCountBadge.textContent=cfg.count+' 条';
   syncRangeFill(ui.letterCountRange);
   renderCardGroupChips();
   renderCardSearch();
+  if(ui.mjPatSummary) ui.mjPatSummary.textContent=state.mjPats.items.length+' 条 · 他也会拍拍你';
   syncScheduleHints();
 }
 
@@ -2908,32 +3250,31 @@ function renderCardGroupChips(){
   ui.cardGroupChips.innerHTML=groups+'<button class="chip add" type="button" id="chipAddCards"><svg class="icon" style="width:10px;height:10px"><use href="#i-plus"/></svg>新建分组</button>';
 }
 
+function filteredCardsByQuery(query){
+  const q=String(query||'').trim().toLowerCase();
+  if(!q) return [];
+  return state.cards.items.filter(item=>{
+    const group=state.cards.groups.find(g=>g.id===item.group);
+    return String(item.text||'').toLowerCase().includes(q)||(group&&String(group.name||'').toLowerCase().includes(q));
+  });
+}
+
 function renderCardSearch(){
-  if(!ui.contentCardSearch||!ui.cardSearchResults) return;
-  const q=ui.contentCardSearch.value.trim().toLowerCase();
-  const clear=ui.contentCardSearchClear;
-  if(clear) clear.style.display=q?'':'none';
-  if(!q){
+  if(!ui.cardSearchInput||!ui.cardSearchResults) return;
+  const active=!!cardQuery.trim();
+  ui.cardSearchClear.hidden=!active;
+  ui.cardSearchResults.classList.toggle('hide',!active);
+  ui.cardGroupChips.classList.toggle('hide',active);
+  if(!active){
     ui.cardSearchResults.innerHTML='';
-    ui.cardSearchResults.classList.add('hide');
-    if(ui.cardGroupChips) ui.cardGroupChips.classList.remove('hide');
     return;
   }
-  if(ui.cardGroupChips) ui.cardGroupChips.classList.add('hide');
-  ui.cardSearchResults.classList.remove('hide');
-  const matches=state.cards.items.filter(i=>i.text.toLowerCase().includes(q));
-  if(!matches.length){
-    ui.cardSearchResults.innerHTML='<div class="empty-mini" style="padding:10px">没有匹配的字卡</div>';
-    return;
-  }
-  const byGroup={};
-  state.cards.groups.forEach(g=>{ byGroup[g.id]={name:g.name,items:[]}; });
-  matches.forEach(i=>{ if(byGroup[i.group]) byGroup[i.group].items.push(i); });
-  ui.cardSearchResults.innerHTML=state.cards.groups.filter(g=>byGroup[g.id].items.length).map(g=>
-    '<div class="manage-group" style="margin-top:8px"><div class="manage-group-head"><b>'+esc(g.name)+'</b><span>'+byGroup[g.id].items.length+' 条</span></div>'+
-    '<div class="manage-cards">'+byGroup[g.id].items.map(i=>
-      '<div class="manage-card"><span>'+esc(i.text)+'</span></div>').join('')+'</div></div>'
-  ).join('');
+  const matches=filteredCardsByQuery(cardQuery);
+  ui.cardSearchResults.innerHTML=matches.length?matches.map(item=>{
+    const group=state.cards.groups.find(g=>g.id===item.group);
+    return '<button class="card-pick" type="button" data-search-group="'+attr(item.group||'')+'">'+esc(item.text)+
+      (group?'<small>'+esc(group.name)+'</small>':'')+'</button>';
+  }).join(''):'<div class="empty-mini" style="width:100%;padding:8px">没有找到匹配的字卡</div>';
 }
 
 /* ---------- 设置页同步 ---------- */
@@ -2943,10 +3284,15 @@ function renderSettings(){
   ui.autoEnabledSwitch.setAttribute('aria-checked',auto.enabled?'true':'false');
   ui.autoProactiveSwitch.setAttribute('aria-checked',auto.proactive?'true':'false');
   ui.readReceiptSwitch.setAttribute('aria-checked',auto.readReceipt?'true':'false');
-  ui.autoDelaySelect.value=auto.delay;
+  ui.autoDelayValue.value=String(auto.delayValue);
+  ui.autoDelayUnit.value=auto.delayUnit;
   setSelectValue(ui.autoCountSelect,auto.count);
+  ui.patChanceInput.value=String(state.patCfg.replyChance);
   setSelectValue(ui.autoProactiveEvery,auto.proactiveEvery,' 秒');
   ui.autoProactiveEvery.classList.toggle('hide',!auto.proactive);
+  ui.callRejectInput.value=String(state.callCfg.rejectChance);
+  ui.callEveryInput.value=String(state.callCfg.proactiveChance);
+  syncCallHints();
   renderColorGrid(ui.accentColorGrid,COLOR_PALETTE,state.theme.accent,'accent');
   renderColorGrid(ui.iconColorGrid,COLOR_PALETTE,state.theme.icon,'icon');
   $$('button',ui.iconWeightSegmented).forEach(btn=>{
@@ -2968,8 +3314,8 @@ function renderSettings(){
   renderStorageStats();
   syncScheduleHints();
   ui.storageModeHint.textContent=storageMode==='indexeddb'
-    ?'消息不设条数上限，聊天记录保存在本机数据库中，可导出备份长期留存。'
-    :'消息不设条数上限，聊天记录保存在本机浏览器中，建议定期导出备份。';
+    ?'消息不设条数上限，聊天与通话记录保存在本机数据库中，可导出备份长期留存。'
+    :'消息不设条数上限，聊天与通话记录保存在本机浏览器中，建议定期导出备份。';
 }
 
 function renderColorGrid(container,items,active,type){
@@ -3023,8 +3369,7 @@ function renderStorageStats(){
   if(!ui.statMessages||!state) return;
   ui.statMessages.textContent=String(state.chat.messages.length);
   ui.statLetters.textContent=String(state.letters.items.length);
-  const cardCount=state.cards.items.length+(state.cards.presetsEnabled?PRESET_CARDS.length:0);
-  ui.statCards.textContent=String(cardCount);
+  ui.statCards.textContent=String(state.cards.items.length);
   if(currentPage==='settings'){
     try{
       const json=JSON.stringify(state);
@@ -3043,7 +3388,8 @@ function syncScheduleHints(){
     const [min,max]=parseCountMode(auto.count);
     const countText=min===max?('每次 '+min+' 条'):('每次 '+min+'~'+max+' 条');
     const proactive=auto.proactive?('他大约每 '+formatDelay(auto.proactiveEvery)+'主动发一条。'):'主动发消息未开启。';
-    ui.autoScheduleHint.textContent='普通回复延迟 '+formatDelay(auto.delay)+'，'+countText+'；'+proactive;
+    const pat=state.patCfg.replyChance>0?('回复后有 '+trimDelayNumber(state.patCfg.replyChance)+'% 概率拍一拍。'):'回复后不会拍一拍。';
+    ui.autoScheduleHint.textContent='普通回复延迟 '+formatDelay(auto.delay)+'，'+countText+'；'+proactive+pat;
   }
   const cfg=state.letterCfg;
   if(cfg.pending.length){
@@ -3072,8 +3418,7 @@ function updateEnvelopeBadge(){
 }
 
 function buildLetterBody(count){
-  const max=Math.max(1,Math.floor(Number(count)||1));
-  const total=randomInt(1,max);
+  const total=clamp(Number(count)||1,1,60);
   const lines=[];
   let pool=shuffle(LETTER_LINES);
   for(let i=0;i<total;i++){
@@ -3458,6 +3803,243 @@ function closeChatSearch(){
   if(screen) screen.remove();
 }
 
+/* ---------- 拍一拍 ---------- */
+function sendPat(id){
+  const item=state.pats.items.find(p=>p.id===id);
+  if(!item) return;
+  state.chat.messages.push({
+    id:uid('m'),from:'me',type:'pat',
+    text:'你拍了拍他：'+item.text,
+    ts:Date.now()
+  });
+  closeSheet();
+  renderChat({scroll:'bottom'});
+  renderStorageStats();
+  scheduleSave();
+  toast('已拍一拍他');
+}
+
+function deliverMjPat(){
+  if(!state.mjPats.items.length) return false;
+  const item=shuffle(state.mjPats.items)[0];
+  state.chat.messages.push({
+    id:uid('m'),from:'mj',type:'pat',
+    text:'他拍了拍你：'+item.text,
+    ts:Date.now()
+  });
+  state.chat.readAt=Date.now();
+  if(currentPage==='chat') renderChat({scroll:'bottom'});
+  else if(ui.chatStream) renderChat({scroll:'keep'});
+  updateHeaderStatus();
+  renderStorageStats();
+  scheduleSave();
+  return true;
+}
+
+function maybeAutoMjPat(){
+  const chance=Math.max(0,Number(state.patCfg.replyChance)||0);
+  if(chance<=0||Math.random()*100>=chance) return false;
+  return deliverMjPat();
+}
+
+function openPatPanel(){
+  let editingId=null;
+  const listMarkup=()=>{
+    if(!state.pats.items.length) return '<div class="pat-empty">还没有拍一拍，添加一条试试。</div>';
+    return state.pats.items.map(item=>{
+      if(item.id===editingId){
+        return '<div class="pat-item pat-item-editing">'+
+          '<input class="text-input" id="patEditInput" type="text" maxlength="60" value="'+attr(item.text)+'" aria-label="编辑拍一拍文案">'+
+          '<div class="pat-item-actions">'+
+            '<button class="pat-icon-btn" type="button" data-pat-save="'+attr(item.id)+'" aria-label="保存"><svg class="icon"><use href="#i-check"/></svg></button>'+
+            '<button class="pat-icon-btn" type="button" data-pat-cancel="1" aria-label="取消"><svg class="icon"><use href="#i-x"/></svg></button>'+
+          '</div></div>';
+      }
+      return '<div class="pat-item">'+
+        '<button class="pat-use" type="button" data-pat-use="'+attr(item.id)+'">'+esc(item.text)+'</button>'+
+        '<div class="pat-item-actions">'+
+          '<button class="pat-icon-btn" type="button" data-pat-edit="'+attr(item.id)+'" aria-label="编辑"><svg class="icon"><use href="#i-pen"/></svg></button>'+
+          '<button class="pat-icon-btn danger" type="button" data-pat-del="'+attr(item.id)+'" aria-label="删除"><svg class="icon"><use href="#i-trash"/></svg></button>'+
+        '</div></div>';
+    }).join('');
+  };
+  openSheet({
+    title:'拍一拍',
+    desc:'选择一句，轻轻拍他一下',
+    body:'<div class="pat-list" id="patList">'+listMarkup()+'</div>'+
+      '<button class="primary-btn wide" type="button" id="mjPatNowBtn">让他拍拍我</button>'+
+      '<div class="form-block pat-add-block"><h4>添加自己的拍一拍</h4>'+
+        '<div class="form-inline"><input class="text-input" id="newPatInput" type="text" maxlength="60" placeholder="例如：揉了揉他的头发" autocomplete="off" aria-label="新的拍一拍文案">'+
+        '<button class="soft-btn" id="addPatBtn" type="button">添加</button></div>'+
+        '<p class="helper">文案只保存在本机，也会写入导出备份。</p></div>',
+    onMount(sheet){
+      const listEl=()=>$('#patList',sheet);
+      const refresh=()=>{
+        listEl().innerHTML=listMarkup();
+        if(editingId){
+          const input=$('#patEditInput',sheet);
+          if(input){ input.focus(); input.select(); }
+        }
+      };
+      const add=()=>{
+        const input=$('#newPatInput',sheet);
+        const text=String(input.value||'').trim().replace(/\s+/g,' ');
+        if(!text){ toast('先写一条拍一拍文案'); input.focus(); return; }
+        state.pats.items.push({id:uid('pat'),text:text.slice(0,60)});
+        input.value='';
+        scheduleSave();
+        refresh();
+        input.focus();
+        toast('已添加拍一拍');
+      };
+      $('#addPatBtn',sheet).addEventListener('click',add);
+      $('#mjPatNowBtn',sheet).addEventListener('click',()=>{
+        if(!deliverMjPat()){ toast('先在他的拍一拍文案里添加一条'); return; }
+        closeSheet();
+        toast('他拍了拍你');
+      });
+      $('#newPatInput',sheet).addEventListener('keydown',e=>{
+        if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); add(); }
+      });
+      sheet.addEventListener('click',async e=>{
+        const use=e.target.closest('[data-pat-use]');
+        if(use){ sendPat(use.dataset.patUse); return; }
+        const edit=e.target.closest('[data-pat-edit]');
+        if(edit){ editingId=edit.dataset.patEdit; refresh(); return; }
+        const save=e.target.closest('[data-pat-save]');
+        if(save){
+          const item=state.pats.items.find(p=>p.id===save.dataset.patSave);
+          const input=$('#patEditInput',sheet);
+          if(!item||!input) return;
+          const text=String(input.value||'').trim().replace(/\s+/g,' ');
+          if(!text){ toast('文案不能为空'); input.focus(); return; }
+          item.text=text.slice(0,60);
+          editingId=null;
+          scheduleSave();
+          refresh();
+          toast('拍一拍已更新');
+          return;
+        }
+        const cancel=e.target.closest('[data-pat-cancel]');
+        if(cancel){ editingId=null; refresh(); return; }
+        const del=e.target.closest('[data-pat-del]');
+        if(del){
+          const item=state.pats.items.find(p=>p.id===del.dataset.patDel);
+          if(!item) return;
+          const ok=await confirmDialog({
+            title:'删除这条拍一拍？',
+            message:'只会删除这条文案，不影响已经发到聊天里的记录。',
+            confirmText:'删除',
+            danger:true
+          });
+          if(!ok) return;
+          state.pats.items=state.pats.items.filter(p=>p.id!==item.id);
+          if(editingId===item.id) editingId=null;
+          scheduleSave();
+          refresh();
+          toast('拍一拍已删除');
+        }
+      });
+      $('#newPatInput',sheet).focus();
+    }
+  });
+}
+
+function openMjPatManager(){
+  let editingId='';
+  const listMarkup=()=>{
+    if(!state.mjPats.items.length) return '<div class="pat-empty">还没有文案，添加一条他拍你时会说的话。</div>';
+    return state.mjPats.items.map(item=>{
+      if(item.id===editingId){
+        return '<div class="pat-item pat-item-editing">'+
+          '<input class="text-input" id="mjPatEditInput" type="text" maxlength="60" value="'+attr(item.text)+'" aria-label="编辑他的拍一拍文案">'+
+          '<div class="pat-item-actions">'+
+            '<button class="pat-icon-btn" type="button" data-mjpat-save="'+attr(item.id)+'" aria-label="保存"><svg class="icon"><use href="#i-check"/></svg></button>'+
+            '<button class="pat-icon-btn" type="button" data-mjpat-cancel="1" aria-label="取消"><svg class="icon"><use href="#i-x"/></svg></button>'+
+          '</div></div>';
+      }
+      return '<div class="pat-item">'+
+        '<span class="pat-use">'+esc(item.text)+'</span>'+
+        '<div class="pat-item-actions">'+
+          '<button class="pat-icon-btn" type="button" data-mjpat-edit="'+attr(item.id)+'" aria-label="编辑"><svg class="icon"><use href="#i-pen"/></svg></button>'+
+          '<button class="pat-icon-btn danger" type="button" data-mjpat-del="'+attr(item.id)+'" aria-label="删除"><svg class="icon"><use href="#i-trash"/></svg></button>'+
+        '</div></div>';
+    }).join('');
+  };
+  openSheet({
+    title:'他的拍一拍文案',
+    desc:'他主动拍你时，会从这些文案里随机选一句',
+    body:'<div class="pat-list" id="mjPatList">'+listMarkup()+'</div>'+
+      '<div class="form-block pat-add-block"><h4>添加他会用的拍一拍</h4>'+
+        '<div class="form-inline"><input class="text-input" id="newMjPatInput" type="text" maxlength="60" placeholder="例如：揉了揉你的头发" autocomplete="off" aria-label="新的他的拍一拍文案">'+
+        '<button class="soft-btn" id="addMjPatBtn" type="button">添加</button></div>'+
+        '<p class="helper">文案只保存在本机，也会写入导出备份。</p></div>',
+    onMount(sheet){
+      const listEl=()=>$('#mjPatList',sheet);
+      const refresh=()=>{
+        listEl().innerHTML=listMarkup();
+        syncContentControls();
+        if(editingId){
+          const input=$('#mjPatEditInput',sheet);
+          if(input){ input.focus(); input.select(); }
+        }
+      };
+      const add=()=>{
+        const input=$('#newMjPatInput',sheet);
+        const text=String(input.value||'').trim().replace(/\s+/g,' ');
+        if(!text){ toast('先写一条拍一拍文案'); input.focus(); return; }
+        state.mjPats.items.push({id:uid('mjpat'),text:text.slice(0,60)});
+        input.value='';
+        scheduleSave();
+        refresh();
+        input.focus();
+        toast('已添加他的拍一拍');
+      };
+      $('#addMjPatBtn',sheet).addEventListener('click',add);
+      $('#newMjPatInput',sheet).addEventListener('keydown',e=>{
+        if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); add(); }
+      });
+      sheet.addEventListener('click',async e=>{
+        const edit=e.target.closest('[data-mjpat-edit]');
+        if(edit){ editingId=edit.dataset.mjpatEdit; refresh(); return; }
+        const save=e.target.closest('[data-mjpat-save]');
+        if(save){
+          const item=state.mjPats.items.find(p=>p.id===save.dataset.mjpatSave);
+          const input=$('#mjPatEditInput',sheet);
+          if(!item||!input) return;
+          const text=String(input.value||'').trim().replace(/\s+/g,' ');
+          if(!text){ toast('文案不能为空'); input.focus(); return; }
+          item.text=text.slice(0,60);
+          editingId='';
+          scheduleSave();
+          refresh();
+          toast('他的拍一拍已更新');
+          return;
+        }
+        if(e.target.closest('[data-mjpat-cancel]')){ editingId=''; refresh(); return; }
+        const del=e.target.closest('[data-mjpat-del]');
+        if(del){
+          const item=state.mjPats.items.find(p=>p.id===del.dataset.mjpatDel);
+          if(!item) return;
+          const ok=await confirmDialog({
+            title:'删除这条拍一拍？',
+            message:'只会删除这条文案，不影响已经发到聊天里的记录。',
+            confirmText:'删除',
+            danger:true
+          });
+          if(!ok) return;
+          state.mjPats.items=state.mjPats.items.filter(p=>p.id!==item.id);
+          if(editingId===item.id) editingId='';
+          scheduleSave();
+          refresh();
+          toast('他的拍一拍已删除');
+        }
+      });
+      $('#newMjPatInput',sheet).focus();
+    }
+  });
+}
+
 /* ---------- 表情与字卡选择 ---------- */
 function openStickerPicker(){
   if(!state.stickers.length){
@@ -3484,9 +4066,6 @@ function openStickerPicker(){
 
 function buildCardPickerGroups(){
   const groups=[];
-  if(state.cards.presetsEnabled&&PRESET_CARDS.length){
-    groups.push({id:'preset',name:'日常生活',items:PRESET_CARDS.map(text=>({id:'preset_'+text,text}))});
-  }
   state.cards.groups.forEach(g=>{
     const items=state.cards.items.filter(i=>i.group===g.id);
     if(items.length) groups.push({id:g.id,name:g.name,items});
@@ -3497,7 +4076,7 @@ function buildCardPickerGroups(){
 function openCardPicker(){
   const groups=buildCardPickerGroups();
   if(!groups.length){
-    openSheet({title:'字卡',body:'<div class="empty-mini">还没有可用的字卡。<br>可以去内容页添加，或开启预设字卡。</div>'+
+    openSheet({title:'字卡',body:'<div class="empty-mini">还没有可用的字卡。<br>可以去内容页添加几张。</div>'+
       '<button class="primary-btn wide" type="button" id="goAddCards">去内容页设置</button>',
       onMount(sheet){ $('#goAddCards',sheet).addEventListener('click',()=>{closeSheet();setPage('content');}); }});
     return;
@@ -3522,17 +4101,6 @@ function openCardPicker(){
 }
 
 /* ---------- 字卡管理 ---------- */
-function cardListsHTML(query){
-  const q=(String(query||'')).trim().toLowerCase();
-  return state.cards.groups.map(g=>{
-    let items=state.cards.items.filter(i=>i.group===g.id);
-    if(q) items=items.filter(i=>i.text.toLowerCase().includes(q));
-    return '<div class="manage-group"><div class="manage-group-head"><b>'+esc(g.name)+'</b><span>'+items.length+' 条</span></div>'+
-      '<div class="manage-cards">'+(items.length?items.map(i=>
-        '<div class="manage-card"><span>'+esc(i.text)+'</span><button type="button" data-del-card="'+attr(i.id)+'" aria-label="删除字卡"><svg class="icon"><use href="#i-x"/></svg></button></div>'
-      ).join(''):'<div class="empty-mini" style="padding:8px">'+(q?'没有匹配的字卡':'这一组还没有字卡')+'</div>')+'</div></div>';
-  }).join('');
-}
 function manageCardsBody(selectedGroup){
   const groups=state.cards.groups;
   const target=groups.some(g=>g.id===selectedGroup)?selectedGroup:groups[0].id;
@@ -3541,18 +4109,23 @@ function manageCardsBody(selectedGroup){
     const n=state.cards.items.filter(i=>i.group===g.id).length;
     return '<span class="group-tag">'+esc(g.name)+'<i>'+n+'</i></span>';
   }).join('');
-  return '<div class="form-block"><h4>搜索字卡</h4>'+
-      '<input class="text-input" id="cardSearchInput" placeholder="输入关键词，搜索已添加的字卡" autocomplete="off"></div>'+
-    '<div class="form-block"><h4>新增分组</h4><div class="form-inline">'+
+  const lists=groups.map(g=>{
+    const items=state.cards.items.filter(i=>i.group===g.id);
+    return '<div class="manage-group"><div class="manage-group-head"><b>'+esc(g.name)+'</b><span>'+items.length+' 条</span></div>'+
+      '<div class="manage-cards">'+(items.length?items.map(i=>
+        '<div class="manage-card"><span>'+esc(i.text)+'</span><button type="button" data-del-card="'+attr(i.id)+'" aria-label="删除字卡"><svg class="icon"><use href="#i-x"/></svg></button></div>'
+      ).join(''):'<div class="empty-mini" style="padding:8px">这一组还没有字卡</div>')+'</div></div>';
+  }).join('');
+  return '<div class="form-block"><h4>新增分组</h4><div class="form-inline">'+
       '<input class="text-input" id="newGroupInput" maxlength="12" placeholder="例如：晚安、想念、日常">'+
       '<button class="soft-btn" id="addGroupBtn" type="button">新建</button></div>'+
-      '<div class="group-add-row" id="cardGroupTags">'+tags+'</div></div>'+
+      '<div class="group-add-row">'+tags+'</div></div>'+
     '<div class="form-block"><h4>添加字卡</h4>'+
       '<select class="select" id="cardTargetGroup" aria-label="选择分组">'+groupOptions+'</select>'+
       '<textarea id="newCardsInput" placeholder="一行一条，例如：&#10;今天也辛苦了。&#10;早点休息，我在。"></textarea>'+
       '<p class="helper">一次可以粘贴多条，每行会生成一张字卡。</p>'+
       '<button class="soft-btn" id="addCardsSubmit" type="button" style="margin-top:7px">添加到分组</button></div>'+
-    '<div id="cardManagerLists">'+cardListsHTML('')+'</div>';
+    '<div>'+lists+'</div>';
 }
 
 function openCardManager(selectedGroup){
@@ -3562,18 +4135,6 @@ function openCardManager(selectedGroup){
     body:manageCardsBody(selectedGroup),
     onMount(sheet){
       const newGroup=$('#newGroupInput',sheet);
-      const searchInput=$('#cardSearchInput',sheet);
-      const rerenderLists=()=>{
-        const q=searchInput?searchInput.value:'';
-        const area=$('#cardManagerLists',sheet);
-        if(area) area.innerHTML=cardListsHTML(q);
-        const tagArea=$('#cardGroupTags',sheet);
-        if(tagArea) tagArea.innerHTML=state.cards.groups.map(g=>{
-          const n=state.cards.items.filter(i=>i.group===g.id).length;
-          return '<span class="group-tag">'+esc(g.name)+'<i>'+n+'</i></span>';
-        }).join('');
-      };
-      if(searchInput) searchInput.addEventListener('input',rerenderLists);
       $('#addGroupBtn',sheet).addEventListener('click',()=>{
         const name=newGroup.value.trim();
         if(!name){ toast('先写下分组名字'); newGroup.focus(); return; }
@@ -3605,19 +4166,10 @@ function openCardManager(selectedGroup){
         scheduleSave();
         renderContent();
         renderStorageStats();
-        rerenderLists();
+        openCardManager(selectedGroup);
         toast('字卡已删除');
       });
     }
-  });
-}
-
-function openPresetCards(){
-  openSheet({
-    title:'日常生活 · 预设字卡',
-    desc:'共 50 条，可在内容页整体开启或关闭',
-    body:'<div class="preset-card-list">'+PRESET_CARDS.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>',
-    onMount(sheet){}
   });
 }
 
@@ -3785,7 +4337,7 @@ function sendLetter(){
   });
   cfg.pending.push({
     id:uid('lp'),due:now+Math.max(0,Number(cfg.delay)||0)*1000,
-    count:Math.max(1,Math.floor(Number(cfg.count)||3)),refTitle:title.slice(0,32)
+    count:clamp(Number(cfg.count)||3,1,60),refTitle:title.slice(0,32)
   });
   activeLetterTab='out';
   ui.letterComposeScreen.classList.remove('show');
@@ -3955,6 +4507,11 @@ function closeAllOverlays(){
   closeSheet();
   closeChatSearch();
   closeConfirm(false);
+  if(callSession){
+    clearCallTimers();
+    callSession=null;
+    if(ui.callScreen) ui.callScreen.classList.remove('show');
+  }
   if(ui.lettersScreen){
     ui.letterComposeScreen.classList.remove('show');
     ui.letterDetailScreen.classList.remove('show');
@@ -3995,6 +4552,10 @@ function saveNowSafe(){
 function wireEvents(){
   ui.tabButtons.forEach(btn=>btn.addEventListener('click',()=>setPage(btn.dataset.nav)));
   ui.chatSettingsBtn.addEventListener('click',()=>setPage('settings'));
+  ui.chatAvatarWrap.addEventListener('click',openPatPanel);
+  ui.chatAvatarWrap.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openPatPanel(); }
+  });
 
   ui.sendBtn.addEventListener('click',sendChatMessage);
   ui.messageInput.addEventListener('input',()=>{autoGrowInput();updateHeaderStatus();});
@@ -4006,7 +4567,23 @@ function wireEvents(){
   });
   ui.quoteClose.addEventListener('click',()=>setComposerQuote(null));
   ui.openLettersBtn.addEventListener('click',openLetters);
+  ui.openCallBtn.addEventListener('click',startOutgoingCall);
   ui.openStickersBtn.addEventListener('click',openStickerPicker);
+  ui.callActions.addEventListener('click',e=>{
+    if(!callSession) return;
+    if(e.target.closest('[data-call-accept]')){
+      if(callSession.phase==='ringing') connectCall();
+      return;
+    }
+    if(e.target.closest('[data-call-decline]')){
+      if(callSession.phase==='ringing') endCall('declined','已拒接来电');
+      return;
+    }
+    if(e.target.closest('[data-call-hangup]')){
+      if(callSession.phase==='connected') endCall('completed');
+      else endCall('cancelled');
+    }
+  });
 
   /* 信箱 */
   $('#lettersBackBtn').addEventListener('click',closeLetters);
@@ -4042,27 +4619,19 @@ function wireEvents(){
 
   /* 内容页 */
   ui.addStickerTop.addEventListener('click',addStickers);
-  ui.presetCardsSwitch.addEventListener('click',()=>{
-    state.cards.presetsEnabled=!state.cards.presetsEnabled;
-    syncContentControls();
-    renderStorageStats();
-    scheduleSave();
-    toast(state.cards.presetsEnabled?'预设字卡已开启':'预设字卡已关闭');
-  });
   ui.manageCardsBtn.addEventListener('click',()=>openCardManager(state.cards.groups[0].id));
   ui.addCardsBtn.addEventListener('click',()=>openCardManager(state.cards.groups[0].id));
-  ui.previewPresetCards.addEventListener('click',openPresetCards);
-  if(ui.contentCardSearch){
-    ui.contentCardSearch.addEventListener('input',renderCardSearch);
-    ui.contentCardSearch.addEventListener('focus',renderCardSearch);
-  }
-  if(ui.contentCardSearchClear){
-    ui.contentCardSearchClear.addEventListener('click',()=>{
-      ui.contentCardSearch.value='';
-      ui.contentCardSearch.focus();
-      renderCardSearch();
-    });
-  }
+  ui.manageMjPatsBtn.addEventListener('click',openMjPatManager);
+  ui.cardSearchInput.addEventListener('input',()=>{
+    cardQuery=ui.cardSearchInput.value;
+    renderCardSearch();
+  });
+  ui.cardSearchClear.addEventListener('click',()=>{
+    cardQuery='';
+    ui.cardSearchInput.value='';
+    ui.cardSearchInput.focus();
+    renderCardSearch();
+  });
   ui.letterDelaySelect.addEventListener('change',()=>{
     state.letterCfg.delay=Number(ui.letterDelaySelect.value)||0;
     updateComposeDelayTip();
@@ -4087,11 +4656,11 @@ function wireEvents(){
     scheduleSave();
   });
   const applyLetterCount=(value)=>{
-    const n=Math.max(1,Math.round(Number(value)||1));
+    const n=clamp(Math.round(Number(value)||1),1,60);
     state.letterCfg.count=n;
     ui.letterCountRange.value=String(n);
     ui.letterCountNumber.value=String(n);
-    ui.letterCountBadge.textContent='1~'+n+' 条';
+    ui.letterCountBadge.textContent=n+' 条';
     syncRangeFill(ui.letterCountRange);
     scheduleSave();
   };
@@ -4116,17 +4685,43 @@ function wireEvents(){
     scheduleSave();
     toast(state.auto.enabled?'自动回复已开启':'自动回复已关闭');
   });
-  ui.autoDelaySelect.addEventListener('change',()=>{
-    state.auto.delay=Math.max(1,Math.floor(Number(ui.autoDelaySelect.value)||3));
-    ui.autoDelaySelect.value=state.auto.delay;
+  const updateAutoDelay=()=>{
+    const value=parseDelayValue(ui.autoDelayValue.value);
+    if(!Number.isFinite(value)) return false;
+    const unit=DELAY_UNITS[ui.autoDelayUnit.value]?ui.autoDelayUnit.value:'s';
+    const seconds=value*DELAY_UNITS[unit];
+    if(!Number.isFinite(seconds)) return false;
+    state.auto.delayValue=value;
+    state.auto.delayUnit=unit;
+    state.auto.delay=seconds;
     syncScheduleHints();
     scheduleSave();
-  });
+    return true;
+  };
+  const restoreAutoDelay=()=>{
+    ui.autoDelayValue.value=String(state.auto.delayValue);
+    ui.autoDelayUnit.value=state.auto.delayUnit;
+  };
+  ui.autoDelayValue.addEventListener('input',updateAutoDelay);
+  ui.autoDelayValue.addEventListener('change',updateAutoDelay);
+  ui.autoDelayValue.addEventListener('blur',()=>{ if(!updateAutoDelay()) restoreAutoDelay(); });
+  ui.autoDelayUnit.addEventListener('change',()=>{ if(!updateAutoDelay()) restoreAutoDelay(); });
   ui.autoCountSelect.addEventListener('change',()=>{
     state.auto.count=ui.autoCountSelect.value;
     syncScheduleHints();
     scheduleSave();
   });
+  const updatePatChance=()=>{
+    const value=parseDelayValue(ui.patChanceInput.value);
+    if(!Number.isFinite(value)) return false;
+    state.patCfg.replyChance=value;
+    syncScheduleHints();
+    scheduleSave();
+    return true;
+  };
+  ui.patChanceInput.addEventListener('input',updatePatChance);
+  ui.patChanceInput.addEventListener('change',updatePatChance);
+  ui.patChanceInput.addEventListener('blur',()=>{ if(!updatePatChance()) ui.patChanceInput.value=String(state.patCfg.replyChance); });
   ui.autoProactiveSwitch.addEventListener('click',()=>{
     state.auto.proactive=!state.auto.proactive;
     state.auto.nextProactiveAt=state.auto.proactive?Date.now()+state.auto.proactiveEvery*1000:0;
@@ -4142,6 +4737,33 @@ function wireEvents(){
     syncScheduleHints();
     scheduleSave();
   });
+  const updateCallReject=()=>{
+    const value=parseDelayValue(ui.callRejectInput.value);
+    if(!Number.isFinite(value)) return false;
+    state.callCfg.rejectChance=value;
+    syncCallHints();
+    scheduleSave();
+    return true;
+  };
+  const updateCallChance=()=>{
+    const value=parseDelayValue(ui.callEveryInput.value);
+    if(!Number.isFinite(value)) return false;
+    state.callCfg.proactiveChance=value;
+    state.callCfg.nextCallCheckAt=value>0?Date.now()+CALL_CHECK_MS:0;
+    syncCallHints();
+    scheduleSave();
+    return true;
+  };
+  const restoreCallInputs=()=>{
+    ui.callRejectInput.value=String(state.callCfg.rejectChance);
+    ui.callEveryInput.value=String(state.callCfg.proactiveChance);
+  };
+  ui.callRejectInput.addEventListener('input',updateCallReject);
+  ui.callRejectInput.addEventListener('change',updateCallReject);
+  ui.callRejectInput.addEventListener('blur',()=>{ if(!updateCallReject()) restoreCallInputs(); });
+  ui.callEveryInput.addEventListener('input',updateCallChance);
+  ui.callEveryInput.addEventListener('change',updateCallChance);
+  ui.callEveryInput.addEventListener('blur',()=>{ if(!updateCallChance()) restoreCallInputs(); });
   ui.readReceiptSwitch.addEventListener('click',()=>{
     state.auto.readReceipt=!state.auto.readReceipt;
     ui.readReceiptSwitch.setAttribute('aria-checked',state.auto.readReceipt?'true':'false');
@@ -4274,6 +4896,11 @@ function handleGlobalClick(e){
     openCardManager(cardGroup.dataset.openCardGroup);
     return;
   }
+  const cardSearch=e.target.closest('[data-search-group]');
+  if(cardSearch){
+    openCardManager(cardSearch.dataset.searchGroup);
+    return;
+  }
   if(e.target.closest('#chipAddCards')){
     openCardManager(state.cards.groups[0].id);
     setTimeout(()=>{
@@ -4341,6 +4968,12 @@ function bindChatGestures(){
 function handleEscape(e){
   if(e.key!=='Escape') return;
   if(document.getElementById('confirmLayer')){ closeConfirm(false); return; }
+  if(callSession){
+    if(callSession.phase==='ringing') endCall('declined','已拒接来电');
+    else if(callSession.phase==='connected') endCall('completed');
+    else endCall('cancelled');
+    return;
+  }
   if(document.getElementById('sheetLayer')){ closeSheet(); return; }
   if(document.getElementById('chatSearchScreen')){ closeChatSearch(); return; }
   if(ui.letterComposeScreen.classList.contains('show')){ ui.letterComposeScreen.classList.remove('show'); return; }
