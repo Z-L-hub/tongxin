@@ -1266,6 +1266,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             </div>
           </div>
           <p class="inline-note" id="letterScheduleHint">回信会安静地抵达，不催促，也不错过。</p>
+          <p class="hint">回信内容会从「字卡设置」里的所有字卡中随机组合。</p>
         </div>
 
         <div class="card">
@@ -3417,12 +3418,26 @@ function updateEnvelopeBadge(){
   }
 }
 
+function letterCardPool(){
+  const seen=new Set();
+  const pool=[];
+  (Array.isArray(state.cards.items)?state.cards.items:[]).forEach(item=>{
+    const text=String((item&&item.text)||'').trim();
+    if(!text||seen.has(text)) return;
+    seen.add(text);
+    pool.push(text);
+  });
+  return pool;
+}
+
 function buildLetterBody(count){
   const total=clamp(Number(count)||1,1,60);
+  const cardPool=letterCardPool();
+  const source=cardPool.length?cardPool:LETTER_LINES;
   const lines=[];
-  let pool=shuffle(LETTER_LINES);
+  let pool=shuffle(source);
   for(let i=0;i<total;i++){
-    if(i>=pool.length&&i%pool.length===0) pool=shuffle(LETTER_LINES);
+    if(i>=pool.length&&i%pool.length===0) pool=shuffle(source);
     lines.push(pool[i%pool.length]);
   }
   return lines.join('\n\n');
