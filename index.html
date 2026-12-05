@@ -1325,6 +1325,13 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             </div>
             <button class="soft-btn" id="manageCardsBtn" type="button">管理</button>
           </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <span class="setting-name">使用内置字卡</span>
+              <span class="setting-desc">关闭后，聊天和回信只从你添加的字卡里抽取</span>
+            </div>
+            <div class="setting-control"><button class="switch" id="builtinCardsSwitch" type="button" role="switch" aria-checked="true" aria-label="使用内置字卡"><span class="sr-only">使用内置字卡</span></button></div>
+          </div>
           <div class="search-box card-search">
             <svg class="icon"><use href="#i-search"/></svg>
             <input id="cardSearchInput" type="search" placeholder="搜索字卡或分组" autocomplete="off" aria-label="搜索字卡">
@@ -2583,6 +2590,7 @@ function cacheUI(){
   ui.cardSearchResults=document.getElementById('cardSearchResults');
   ui.cardGroupChips=document.getElementById('cardGroupChips');
   ui.manageCardsBtn=document.getElementById('manageCardsBtn');
+  ui.builtinCardsSwitch=document.getElementById('builtinCardsSwitch');
   ui.addCardsBtn=document.getElementById('addCardsBtn');
   ui.mjPatSummary=document.getElementById('mjPatSummary');
   ui.manageMjPatsBtn=document.getElementById('manageMjPatsBtn');
@@ -3489,6 +3497,7 @@ function syncContentControls(){
   syncRangeFill(ui.letterCountRange);
   renderCardGroupChips();
   renderCardSearch();
+  if(ui.builtinCardsSwitch) ui.builtinCardsSwitch.setAttribute('aria-checked',state.cards.useBuiltin!==false?'true':'false');
   if(ui.mjPatSummary) ui.mjPatSummary.textContent=state.mjPats.items.length+' 条 · 他也会拍拍你';
   syncScheduleHints();
 }
@@ -4460,13 +4469,7 @@ function manageCardsBody(selectedGroup){
         '<div class="manage-card"><span>'+esc(i.text)+'</span><button type="button" data-del-card="'+attr(i.id)+'" aria-label="删除字卡"><svg class="icon"><use href="#i-x"/></svg></button></div>'
       ).join(''):'<div class="empty-mini" style="padding:8px">这一组还没有字卡</div>')+'</div></div>';
   }).join('');
-  const useBuiltin=state.cards.useBuiltin!==false;
-  return '<div class="form-block"><div class="setting-row">'+
-      '<div class="setting-copy"><span class="setting-name">使用内置字卡</span>'+
-      '<span class="setting-desc">关闭后，聊天和回信只从你添加的字卡里抽取</span></div>'+
-      '<div class="setting-control"><button class="switch" id="builtinCardsSwitch" type="button" role="switch" aria-checked="'+(useBuiltin?'true':'false')+'" aria-label="使用内置字卡"><span class="sr-only">使用内置字卡</span></button></div>'+
-    '</div></div>'+
-    '<div class="form-block"><h4>新增分组</h4><div class="form-inline">'+
+  return '<div class="form-block"><h4>新增分组</h4><div class="form-inline">'+
       '<input class="text-input" id="newGroupInput" maxlength="12" placeholder="例如：晚安、想念、日常">'+
       '<button class="soft-btn" id="addGroupBtn" type="button">新建</button></div>'+
       '<div class="group-add-row">'+tags+'</div></div>'+
@@ -4500,14 +4503,6 @@ function openCardManager(selectedGroup){
         toast('分组已创建');
       });
       newGroup.addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault();$('#addGroupBtn',sheet).click();} });
-      $('#builtinCardsSwitch',sheet).addEventListener('click',()=>{
-        const next=state.cards.useBuiltin===false;
-        state.cards.useBuiltin=next;
-        $('#builtinCardsSwitch',sheet).setAttribute('aria-checked',next?'true':'false');
-        scheduleSave();
-        if(!next&&!state.cards.items.length) toast('内置字卡已关闭，建议先添加一些字卡');
-        else toast(next?'已开启内置字卡':'已关闭内置字卡');
-      });
       $('#addCardsSubmit',sheet).addEventListener('click',()=>{
         const group=$('#cardTargetGroup',sheet).value;
         const raw=$('#newCardsInput',sheet).value;
@@ -5060,6 +5055,14 @@ function wireEvents(){
   /* 内容页 */
   ui.addStickerTop.addEventListener('click',addStickers);
   ui.manageCardsBtn.addEventListener('click',()=>openCardManager(state.cards.groups[0].id));
+  ui.builtinCardsSwitch.addEventListener('click',()=>{
+    const next=state.cards.useBuiltin===false;
+    state.cards.useBuiltin=next;
+    ui.builtinCardsSwitch.setAttribute('aria-checked',next?'true':'false');
+    scheduleSave();
+    if(!next&&!state.cards.items.length) toast('内置字卡已关闭，建议先添加一些字卡');
+    else toast(next?'已开启内置字卡':'已关闭内置字卡');
+  });
   ui.addCardsBtn.addEventListener('click',()=>openCardManager(state.cards.groups[0].id));
   ui.manageMjPatsBtn.addEventListener('click',openMjPatManager);
   ui.cardSearchInput.addEventListener('input',()=>{
