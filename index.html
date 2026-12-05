@@ -1030,6 +1030,8 @@ input[type="range"]::-moz-range-thumb{
   padding:7px 8px;font-size:10.5px;line-height:1.6;resize:vertical;
 }
 #newCardsInput{height:104px;min-height:104px;max-height:104px;resize:none;overflow-y:auto}
+.card-manage-actions{display:flex;align-items:center;gap:7px;margin-top:7px}
+.card-manage-actions .soft-btn,.card-manage-actions .ghost-btn{height:29px;font-size:9.5px}
 .form-block .select{height:28px;font-size:10px;max-width:145px}
 .form-block .helper{margin:5px 0 0;color:var(--faint);font-size:8.5px;line-height:1.5}
 .manage-group{margin-bottom:15px}
@@ -4419,10 +4421,22 @@ function openCardPicker(){
 }
 
 /* ---------- 字卡管理 ---------- */
+function duplicateCardCount(){
+  const seen=new Set();
+  let dup=0;
+  (state.cards.items||[]).forEach(item=>{
+    const key=String(item.group||'')+'\u0000'+String(item.text||'').trim();
+    if(seen.has(key)) dup++;
+    else seen.add(key);
+  });
+  return dup;
+}
+
 function manageCardsBody(selectedGroup){
   const groups=state.cards.groups;
   const target=groups.some(g=>g.id===selectedGroup)?selectedGroup:groups[0].id;
   const groupOptions=groups.map(g=>'<option value="'+attr(g.id)+'"'+(g.id===target?' selected':'')+'>'+esc(g.name)+'</option>').join('');
+  const dupCount=duplicateCardCount();
   const tags=groups.map(g=>{
     const n=state.cards.items.filter(i=>i.group===g.id).length;
     return '<span class="group-tag">'+esc(g.name)+'<i>'+n+'</i></span>';
@@ -4442,7 +4456,10 @@ function manageCardsBody(selectedGroup){
       '<select class="select" id="cardTargetGroup" aria-label="选择分组">'+groupOptions+'</select>'+
       '<textarea id="newCardsInput" placeholder="一行一条，例如：&#10;今天也辛苦了。&#10;早点休息，我在。"></textarea>'+
       '<p class="helper">一次可以粘贴多条，每行会生成一张字卡，单次最多 800 条。</p>'+
-      '<button class="soft-btn" id="addCardsSubmit" type="button" style="margin-top:7px">添加到分组</button></div>'+
+      '<div class="card-manage-actions">'+
+        '<button class="soft-btn" id="addCardsSubmit" type="button">添加到分组</button>'+
+        '<button class="ghost-btn" id="dedupeCardsBtn" type="button">去重'+(dupCount?('（'+dupCount+'）'):'')+'</button>'+
+      '</div></div>'+
     '<div>'+lists+'</div>';
 }
 
@@ -4476,6 +4493,31 @@ function openCardManager(selectedGroup){
         renderStorageStats();
         openCardManager(group);
         toast('已添加 '+lines.length+' 张字卡');
+      });
+      $('#dedupeCardsBtn',sheet).addEventListener('click',async()=>{
+        const dup=duplicateCardCount();
+        if(!dup){ toast('没有重复的字卡'); return; }
+        const ok=await confirmDialog({
+          title:'去除重复字卡？',
+          message:'同一分组里文字相同的字卡只保留一张，将删除 '+dup+' 张。这个操作无法撤回。',
+          confirmText:'去重',
+          danger:true
+        });
+        if(!ok) return;
+        const seen=new Set();
+        let removed=0;
+        state.cards.items=state.cards.items.filter(item=>{
+          const key=String(item.group||'')+'\u0000'+String(item.text||'').trim();
+          if(seen.has(key)){ removed++; return false; }
+          seen.add(key);
+          return true;
+        });
+        if(!removed){ toast('没有重复的字卡'); return; }
+        scheduleSave();
+        renderContent();
+        renderStorageStats();
+        openCardManager(selectedGroup);
+        toast('已去除 '+removed+' 张重复字卡');
       });
       sheet.addEventListener('click',async e=>{
         const del=e.target.closest('[data-del-card]');
