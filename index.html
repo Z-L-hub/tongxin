@@ -2344,11 +2344,15 @@ function hydrate(raw){
   const letterItems=(src.letters&&Array.isArray(src.letters.items))?src.letters.items:[];
   safe.letters.items=letterItems.filter(l=>l&&l.ts).map(l=>{
     const id=l.id||uid('l');
+    const rawTitle=String(l.title||'').trim();
+    const hadReplyPrefix=/^回信\s*[：:]/.test(rawTitle);
+    const titleCore=collapseReplyPrefix(rawTitle)||'未命名的信';
+    const cleanTitle=(hadReplyPrefix&&titleCore!=='未命名的信'?('回信：'+titleCore):titleCore).slice(0,80);
     return {
       id:id,
       threadId:String(l.threadId||id),
       from:l.from==='me'?'me':'mj',
-      title:String(l.title||'未命名的信').slice(0,80),
+      title:cleanTitle,
       body:String(l.body||''),
       ts:Number(l.ts)||Date.now(),
       read:l.read!==false
@@ -3681,19 +3685,32 @@ function mergedTextPool(builtin){
 function buildLetterBody(count){
   const total=clamp(Number(count)||1,1,60);
   const source=mergedTextPool(LETTER_LINES);
+  if(!source.length) return '';
   const lines=[];
-  let pool=shuffle(source);
+  let pool=[];
+  let lastLine='';
   for(let i=0;i<total;i++){
-    if(i>=pool.length&&i%pool.length===0) pool=shuffle(source);
-    lines.push(pool[i%pool.length]);
+    if(!pool.length){
+      pool=shuffle(source);
+      if(pool.length>1&&pool[0]===lastLine){ const first=pool[0]; pool[0]=pool[1]; pool[1]=first; }
+    }
+    const line=pool.shift();
+    lines.push(line);
+    lastLine=line;
   }
   return lines.join('\n\n');
+}
+
+function collapseReplyPrefix(text){
+  let t=String(text==null?'':text).trim();
+  while(/^回信\s*[：:]\s*/.test(t)) t=t.replace(/^回信\s*[：:]\s*/,'');
+  return t;
 }
 
 function makeMjLetter(refTitle,threadId){
   const cfg=state.letterCfg;
   const titlePool=mergedTextPool(LETTER_TITLES);
-  const title=refTitle?('回信：'+String(refTitle).slice(0,32)):String(shuffle(titlePool)[0]||LETTER_TITLES[0]).slice(0,32);
+  const title=refTitle?('回信：'+collapseReplyPrefix(refTitle).slice(0,32)):String(shuffle(titlePool)[0]||LETTER_TITLES[0]).slice(0,32);
   const letterId=uid('l');
   const letter={
     id:letterId,threadId:String(threadId||letterId),from:'mj',title,body:buildLetterBody(cfg.count),ts:Date.now(),read:false
@@ -4631,16 +4648,19 @@ function sendLetter(){
   const body=ui.letterBodyInput.value.trim();
   if(!body){ toast('先写下想对他说的话'); ui.letterBodyInput.focus(); return; }
   const title=ui.letterTitleInput.value.trim()||'写给他的信';
+  const hadReplyPrefix=/^回信\s*[：:]/.test(title);
+  const titleCore=collapseReplyPrefix(title)||'写给他的信';
+  const finalTitle=hadReplyPrefix?('回信：'+titleCore):titleCore;
   const now=Date.now();
   const cfg=state.letterCfg;
   const letterId=uid('l');
   const threadId=letterReplyThread||letterId;
   state.letters.items.push({
-    id:letterId,threadId:threadId,from:'me',title:title.slice(0,80),body,ts:now,read:true
+    id:letterId,threadId:threadId,from:'me',title:finalTitle.slice(0,80),body,ts:now,read:true
   });
   cfg.pending.push({
     id:uid('lp'),due:now+Math.max(0,Number(cfg.delay)||0)*1000,
-    count:clamp(Number(cfg.count)||3,1,60),refTitle:title.slice(0,32),threadId:threadId
+    count:clamp(Number(cfg.count)||3,1,60),refTitle:finalTitle.slice(0,32),threadId:threadId
   });
   letterReplyThread=null;
   activeLetterTab='out';
@@ -4946,7 +4966,7 @@ function wireEvents(){
     const thread=letterThreads().find(t=>t.id===currentThreadId);
     if(!thread) return;
     const last=thread.items[thread.items.length-1];
-    const title=last&&last.title?('回信：'+last.title.slice(0,30)):'';
+    const title=last&&last.title?('回信：'+collapseReplyPrefix(last.title).slice(0,30)):'';
     openLetterCompose(title,thread.id);
   });
   ui.letterSearchInput.addEventListener('input',()=>{
