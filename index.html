@@ -1976,7 +1976,7 @@ function freshState(){
     updatedAt:Date.now(),
     profile:{
       selfName:'我',mjName:'mj',selfAvatar:'',mjAvatar:'',
-      mjMoods:DEFAULT_MOODS.map(m=>({...m})),mjMoodId:'mood_listen'
+      mjMoods:[],mjMoodId:''
     },
     theme:{
       accent:DEFAULT_ACCENT,icon:DEFAULT_ICON,iconWeight:1.7,
@@ -2027,7 +2027,7 @@ function hydrate(raw){
   safe.profile.selfAvatar=safeImage(safe.profile.selfAvatar);
   safe.profile.mjAvatar=safeImage(safe.profile.mjAvatar);
   safe.profile.mjMoods=Array.isArray(src.profile&&src.profile.mjMoods)
-    ?src.profile.mjMoods.filter(m=>m&&m.id&&typeof m.text==='string'&&m.text.trim()).map(m=>({id:String(m.id),text:m.text.trim().slice(0,40)})).slice(0,200)
+    ?src.profile.mjMoods.filter(m=>m&&m.id&&typeof m.text==='string'&&m.text.trim()).map(m=>({id:String(m.id),text:m.text.trim().slice(0,40)})).filter(m=>!DEFAULT_MOODS.some(p=>p.text===m.text)).slice(0,200)
     :base.profile.mjMoods;
   safe.profile.mjMoodId=safe.profile.mjMoods.some(m=>m.id===safe.profile.mjMoodId)?safe.profile.mjMoodId:'';
   safe.theme={...base.theme,...(src.theme||{})};
