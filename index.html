@@ -1266,7 +1266,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             </div>
           </div>
           <p class="inline-note" id="letterScheduleHint">回信会安静地抵达，不催促，也不错过。</p>
-          <p class="hint">回信内容会从「字卡设置」里的所有字卡中随机组合。</p>
+          <p class="hint">回信内容会从「字卡设置」里的字卡和内置句子里随机组合。</p>
         </div>
 
         <div class="card">
@@ -1386,7 +1386,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
               </div>
             </div>
           </div>
-          <p class="hint">聊天回复和主动消息的内容都取自「字卡设置」里的所有字卡；没有字卡时会用内置句子兜底。</p>
+          <p class="hint">聊天回复和主动消息会从「字卡设置」里的字卡和内置句子里随机取。</p>
           <div class="auto-module">
             <div class="setting-row">
               <div class="setting-copy">
@@ -2926,8 +2926,7 @@ function setComposerQuote(quote){
 
 function buildAutoReplies(userText,count){
   const total=Math.max(1,Number(count)||1);
-  const cards=cardTextPool();
-  const source=cards.length?cards:REPLY_POOL;
+  const source=mergedTextPool(REPLY_POOL);
   const result=[];
   let pool=shuffle(source);
   for(let i=0;i<total;i++){
@@ -3001,9 +3000,8 @@ function sendSticker(sticker){
 
 /* ---------- 定时器：聊天与信箱 ---------- */
 function pickProactiveText(){
-  const cards=cardTextPool();
-  if(cards.length) return shuffle(cards)[0];
-  return shuffle(REPLY_POOL)[0]||'我在。';
+  const pool=mergedTextPool(REPLY_POOL);
+  return shuffle(pool)[0]||'我在。';
 }
 
 function tickTimers(){
@@ -3423,10 +3421,23 @@ function cardTextPool(){
   return pool;
 }
 
+function mergedTextPool(builtin){
+  const seen=new Set();
+  const pool=[];
+  const add=value=>{
+    const text=String(value==null?'':value).trim();
+    if(!text||seen.has(text)) return;
+    seen.add(text);
+    pool.push(text);
+  };
+  cardTextPool().forEach(add);
+  (Array.isArray(builtin)?builtin:[]).forEach(add);
+  return pool;
+}
+
 function buildLetterBody(count){
   const total=clamp(Number(count)||1,1,60);
-  const cardPool=cardTextPool();
-  const source=cardPool.length?cardPool:LETTER_LINES;
+  const source=mergedTextPool(LETTER_LINES);
   const lines=[];
   let pool=shuffle(source);
   for(let i=0;i<total;i++){
@@ -3438,8 +3449,8 @@ function buildLetterBody(count){
 
 function makeMjLetter(refTitle){
   const cfg=state.letterCfg;
-  const cardTitles=cardTextPool();
-  const title=refTitle?('回信：'+String(refTitle).slice(0,32)):(cardTitles.length?String(shuffle(cardTitles)[0]).slice(0,32):LETTER_TITLES[randomInt(0,LETTER_TITLES.length-1)]);
+  const titlePool=mergedTextPool(LETTER_TITLES);
+  const title=refTitle?('回信：'+String(refTitle).slice(0,32)):String(shuffle(titlePool)[0]||LETTER_TITLES[0]).slice(0,32);
   const letter={
     id:uid('l'),from:'mj',title,body:buildLetterBody(cfg.count),ts:Date.now(),read:false
   };
