@@ -1659,6 +1659,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             </div>
           </div>
           <p class="about-line">同心 · 只在你这里</p>
+          <p class="about-line" id="appVersionLine" style="opacity:.55;font-size:8px;margin-top:2px">版本 2026.12.05</p>
         </div>
       </div>
     </section>
@@ -5490,6 +5491,13 @@ if(document.readyState==='loading'){
 </script>
 <script>
 if ('serviceWorker' in navigator) {
+  var swHadController = !!navigator.serviceWorker.controller;
+  var swReloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!swHadController || swReloading) return;
+    swReloading = true;
+    window.location.reload();
+  });
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js').catch(function (err) {
       console.warn('SW registration failed:', err);
