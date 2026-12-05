@@ -3483,6 +3483,17 @@ function openCardPicker(){
 }
 
 /* ---------- 字卡管理 ---------- */
+function cardListsHTML(query){
+  const q=(String(query||'')).trim().toLowerCase();
+  return state.cards.groups.map(g=>{
+    let items=state.cards.items.filter(i=>i.group===g.id);
+    if(q) items=items.filter(i=>i.text.toLowerCase().includes(q));
+    return '<div class="manage-group"><div class="manage-group-head"><b>'+esc(g.name)+'</b><span>'+items.length+' 条</span></div>'+
+      '<div class="manage-cards">'+(items.length?items.map(i=>
+        '<div class="manage-card"><span>'+esc(i.text)+'</span><button type="button" data-del-card="'+attr(i.id)+'" aria-label="删除字卡"><svg class="icon"><use href="#i-x"/></svg></button></div>'
+      ).join(''):'<div class="empty-mini" style="padding:8px">'+(q?'没有匹配的字卡':'这一组还没有字卡')+'</div>')+'</div></div>';
+  }).join('');
+}
 function manageCardsBody(selectedGroup){
   const groups=state.cards.groups;
   const target=groups.some(g=>g.id===selectedGroup)?selectedGroup:groups[0].id;
@@ -3491,23 +3502,18 @@ function manageCardsBody(selectedGroup){
     const n=state.cards.items.filter(i=>i.group===g.id).length;
     return '<span class="group-tag">'+esc(g.name)+'<i>'+n+'</i></span>';
   }).join('');
-  const lists=groups.map(g=>{
-    const items=state.cards.items.filter(i=>i.group===g.id);
-    return '<div class="manage-group"><div class="manage-group-head"><b>'+esc(g.name)+'</b><span>'+items.length+' 条</span></div>'+
-      '<div class="manage-cards">'+(items.length?items.map(i=>
-        '<div class="manage-card"><span>'+esc(i.text)+'</span><button type="button" data-del-card="'+attr(i.id)+'" aria-label="删除字卡"><svg class="icon"><use href="#i-x"/></svg></button></div>'
-      ).join(''):'<div class="empty-mini" style="padding:8px">这一组还没有字卡</div>')+'</div></div>';
-  }).join('');
-  return '<div class="form-block"><h4>新增分组</h4><div class="form-inline">'+
+  return '<div class="form-block"><h4>搜索字卡</h4>'+
+      '<input class="text-input" id="cardSearchInput" placeholder="输入关键词，搜索已添加的字卡" autocomplete="off"></div>'+
+    '<div class="form-block"><h4>新增分组</h4><div class="form-inline">'+
       '<input class="text-input" id="newGroupInput" maxlength="12" placeholder="例如：晚安、想念、日常">'+
       '<button class="soft-btn" id="addGroupBtn" type="button">新建</button></div>'+
-      '<div class="group-add-row">'+tags+'</div></div>'+
+      '<div class="group-add-row" id="cardGroupTags">'+tags+'</div></div>'+
     '<div class="form-block"><h4>添加字卡</h4>'+
       '<select class="select" id="cardTargetGroup" aria-label="选择分组">'+groupOptions+'</select>'+
       '<textarea id="newCardsInput" placeholder="一行一条，例如：&#10;今天也辛苦了。&#10;早点休息，我在。"></textarea>'+
       '<p class="helper">一次可以粘贴多条，每行会生成一张字卡。</p>'+
       '<button class="soft-btn" id="addCardsSubmit" type="button" style="margin-top:7px">添加到分组</button></div>'+
-    '<div>'+lists+'</div>';
+    '<div id="cardManagerLists">'+cardListsHTML('')+'</div>';
 }
 
 function openCardManager(selectedGroup){
@@ -3517,6 +3523,18 @@ function openCardManager(selectedGroup){
     body:manageCardsBody(selectedGroup),
     onMount(sheet){
       const newGroup=$('#newGroupInput',sheet);
+      const searchInput=$('#cardSearchInput',sheet);
+      const rerenderLists=()=>{
+        const q=searchInput?searchInput.value:'';
+        const area=$('#cardManagerLists',sheet);
+        if(area) area.innerHTML=cardListsHTML(q);
+        const tagArea=$('#cardGroupTags',sheet);
+        if(tagArea) tagArea.innerHTML=state.cards.groups.map(g=>{
+          const n=state.cards.items.filter(i=>i.group===g.id).length;
+          return '<span class="group-tag">'+esc(g.name)+'<i>'+n+'</i></span>';
+        }).join('');
+      };
+      if(searchInput) searchInput.addEventListener('input',rerenderLists);
       $('#addGroupBtn',sheet).addEventListener('click',()=>{
         const name=newGroup.value.trim();
         if(!name){ toast('先写下分组名字'); newGroup.focus(); return; }
@@ -3548,7 +3566,7 @@ function openCardManager(selectedGroup){
         scheduleSave();
         renderContent();
         renderStorageStats();
-        openCardManager(selectedGroup);
+        rerenderLists();
         toast('字卡已删除');
       });
     }
