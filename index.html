@@ -1386,6 +1386,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
               </div>
             </div>
           </div>
+          <p class="hint">聊天回复和主动消息的内容都取自「字卡设置」里的所有字卡；没有字卡时会用内置句子兜底。</p>
           <div class="auto-module">
             <div class="setting-row">
               <div class="setting-copy">
@@ -1830,15 +1831,6 @@ const LETTER_TITLES = [
   '一封很短的信',
   '把灯留给你',
   '等你的回信'
-];
-
-const KEYWORD_REPLIES = [
-  {match:/晚安|睡了|困了/, replies:['晚安，做个好梦。','把手机放远一点，好好睡。']},
-  {match:/早安|早上好|起床/, replies:['早，今天也要好好吃饭。','醒啦？先喝一杯温水。']},
-  {match:/想你|喜欢你|爱你/, replies:['我也想你。','我在呢，一直。']},
-  {match:/累|难过|不开心|烦/, replies:['那就先歇一会儿，我在。','不用急着振作，我陪你待一会儿。']},
-  {match:/吃饭|饿/, replies:['先去吃饭，我等你。','别对付，吃点热的。']},
-  {match:/到家|回家/, replies:['到家就好，先松口气。','好，知道了。今天辛苦了。']}
 ];
 
 const COLOR_PALETTE = [
@@ -2933,17 +2925,16 @@ function setComposerQuote(quote){
 }
 
 function buildAutoReplies(userText,count){
-  const matched=[];
-  KEYWORD_REPLIES.forEach(item=>{
-    if(item.match.test(userText)) matched.push(...item.replies);
-  });
-  const pool=shuffle(REPLY_POOL.filter(line=>!matched.includes(line)));
+  const total=Math.max(1,Number(count)||1);
+  const cards=cardTextPool();
+  const source=cards.length?cards:REPLY_POOL;
   const result=[];
-  for(let i=0;i<count;i++){
-    if(i<matched.length) result.push(matched[i]);
-    else result.push(pool[(i-matched.length)%pool.length]);
+  let pool=shuffle(source);
+  for(let i=0;i<total;i++){
+    if(i>=pool.length&&i%pool.length===0) pool=shuffle(source);
+    result.push(pool[i%pool.length]);
   }
-  return shuffle(result);
+  return result;
 }
 
 function scheduleAutoReply(userText){
@@ -3010,6 +3001,8 @@ function sendSticker(sticker){
 
 /* ---------- 定时器：聊天与信箱 ---------- */
 function pickProactiveText(){
+  const cards=cardTextPool();
+  if(cards.length) return shuffle(cards)[0];
   return shuffle(REPLY_POOL)[0]||'我在。';
 }
 
@@ -3418,7 +3411,7 @@ function updateEnvelopeBadge(){
   }
 }
 
-function letterCardPool(){
+function cardTextPool(){
   const seen=new Set();
   const pool=[];
   (Array.isArray(state.cards.items)?state.cards.items:[]).forEach(item=>{
@@ -3432,7 +3425,7 @@ function letterCardPool(){
 
 function buildLetterBody(count){
   const total=clamp(Number(count)||1,1,60);
-  const cardPool=letterCardPool();
+  const cardPool=cardTextPool();
   const source=cardPool.length?cardPool:LETTER_LINES;
   const lines=[];
   let pool=shuffle(source);
@@ -3445,7 +3438,8 @@ function buildLetterBody(count){
 
 function makeMjLetter(refTitle){
   const cfg=state.letterCfg;
-  const title=refTitle?('回信：'+String(refTitle).slice(0,32)):LETTER_TITLES[randomInt(0,LETTER_TITLES.length-1)];
+  const cardTitles=cardTextPool();
+  const title=refTitle?('回信：'+String(refTitle).slice(0,32)):(cardTitles.length?String(shuffle(cardTitles)[0]).slice(0,32):LETTER_TITLES[randomInt(0,LETTER_TITLES.length-1)]);
   const letter={
     id:uid('l'),from:'mj',title,body:buildLetterBody(cfg.count),ts:Date.now(),read:false
   };
