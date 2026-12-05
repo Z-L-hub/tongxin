@@ -1069,6 +1069,9 @@ input[type="range"]::-moz-range-thumb{
 .manage-card button{width:19px;height:19px;display:grid;place-items:center;color:var(--faint);flex:none;border-radius:50%}
 .manage-card button:hover{color:#b4443c;background:#f2f2f5}
 .manage-card button .icon{width:11px;height:11px}
+.manage-card.editing{align-items:center}
+.manage-card.editing .text-input{flex:1;min-width:0;font-size:10px;padding:4px 6px}
+.manage-card.flash{border-color:var(--accent);background:var(--soft);box-shadow:0 0 0 2px var(--soft);transition:background .3s}
 .pat-list{display:flex;flex-direction:column;gap:6px;margin:0 0 13px}
 .pat-item{
   display:flex;align-items:center;gap:4px;min-height:42px;padding:4px 5px 4px 11px;
@@ -2805,6 +2808,8 @@ let currentThreadId=null;
 let letterReplyContext=null;
 let letterReplyThread=null;
 let cardQuery='';
+let cardEditingId='';
+let cardManagerFocusId='';
 let callSession=null;
 let callConnectTimer=null;
 let callMissTimer=null;
@@ -3876,7 +3881,7 @@ function renderCardSearch(){
   const matches=filteredCardsByQuery(cardQuery);
   ui.cardSearchResults.innerHTML=matches.length?matches.map(item=>{
     const group=state.cards.groups.find(g=>g.id===item.group);
-    return '<button class="card-pick" type="button" data-search-group="'+attr(item.group||'')+'">'+esc(item.text)+
+    return '<button class="card-pick" type="button" data-search-group="'+attr(item.group||'')+'" data-search-card="'+attr(item.id)+'">'+esc(item.text)+
       (group?'<small>'+esc(group.name)+'</small>':'')+'</button>';
   }).join(''):'<div class="empty-mini" style="width:100%;padding:8px">没有找到匹配的字卡</div>';
 }
@@ -4830,9 +4835,17 @@ function manageCardsBody(selectedGroup){
   const lists=groups.map(g=>{
     const items=state.cards.items.filter(i=>i.group===g.id);
     return '<div class="manage-group"><div class="manage-group-head"><b>'+esc(g.name)+'</b><span>'+items.length+' 条</span></div>'+
-      '<div class="manage-cards">'+(items.length?items.map(i=>
-        '<div class="manage-card"><span>'+esc(i.text)+'</span><button type="button" data-del-card="'+attr(i.id)+'" aria-label="删除字卡"><svg class="icon"><use href="#i-x"/></svg></button></div>'
-      ).join(''):'<div class="empty-mini" style="padding:8px">这一组还没有字卡</div>')+'</div></div>';
+      '<div class="manage-cards">'+(items.length?items.map(i=>{
+        if(i.id===cardEditingId){
+          return '<div class="manage-card editing" data-card-id="'+attr(i.id)+'">'+
+            '<input class="text-input" id="cardEditInput" maxlength="500" value="'+attr(i.text)+'" aria-label="编辑字卡内容">'+
+            '<button type="button" data-save-card="'+attr(i.id)+'" aria-label="保存字卡"><svg class="icon"><use href="#i-check"/></svg></button>'+
+            '<button type="button" data-cancel-edit aria-label="取消编辑"><svg class="icon"><use href="#i-x"/></svg></button></div>';
+        }
+        return '<div class="manage-card" data-card-id="'+attr(i.id)+'"><span>'+esc(i.text)+'</span>'+
+          '<button type="button" data-edit-card="'+attr(i.id)+'" aria-label="编辑字卡"><svg class="icon"><use href="#i-pen"/></svg></button>'+
+          '<button type="button" data-del-card="'+attr(i.id)+'" aria-label="删除字卡"><svg class="icon"><use href="#i-x"/></svg></button></div>';
+      }).join(''):'<div class="empty-mini" style="padding:8px">这一组还没有字卡</div>')+'</div></div>';
   }).join('');
   return '<div class="form-block"><h4>新增分组</h4><div class="form-inline">'+
       '<input class="text-input" id="newGroupInput" maxlength="12" placeholder="例如：晚安、想念、日常">'+
@@ -4906,6 +4919,24 @@ function openCardManager(selectedGroup){
         toast('已去除 '+removed+' 张重复字卡');
       });
       sheet.addEventListener('click',async e=>{
+        const edit=e.target.closest('[data-edit-card]');
+        if(edit){ cardEditingId=edit.dataset.editCard; openCardManager(selectedGroup); return; }
+        const save=e.target.closest('[data-save-card]');
+        if(save){
+          const item=state.cards.items.find(i=>i.id===save.dataset.saveCard);
+          const input=$('#cardEditInput',sheet);
+          const text=(input?input.value:'').trim();
+          if(!text){ toast('字卡内容不能为空'); return; }
+          if(item) item.text=text.slice(0,500);
+          cardEditingId='';
+          scheduleSave();
+          renderContent();
+          renderStorageStats();
+          openCardManager(selectedGroup);
+          toast('字卡已更新');
+          return;
+        }
+        if(e.target.closest('[data-cancel-edit]')){ cardEditingId=''; openCardManager(selectedGroup); return; }
         const del=e.target.closest('[data-del-card]');
         if(!del) return;
         state.cards.items=state.cards.items.filter(i=>i.id!==del.dataset.delCard);
@@ -4915,6 +4946,22 @@ function openCardManager(selectedGroup){
         openCardManager(selectedGroup);
         toast('字卡已删除');
       });
+      const editInput=$('#cardEditInput',sheet);
+      if(editInput){
+        editInput.focus();
+        editInput.addEventListener('keydown',e=>{
+          if(e.key==='Enter'){ e.preventDefault(); const btn=$('[data-save-card]',sheet); if(btn) btn.click(); }
+        });
+      }
+      if(cardManagerFocusId){
+        const target=$('[data-card-id="'+cardManagerFocusId+'"]',sheet);
+        cardManagerFocusId='';
+        if(target){
+          target.scrollIntoView({block:'center',behavior:'smooth'});
+          target.classList.add('flash');
+          setTimeout(()=>target.classList.remove('flash'),2200);
+        }
+      }
     }
   });
 }
@@ -5814,6 +5861,8 @@ function handleGlobalClick(e){
   }
   const cardSearch=e.target.closest('[data-search-group]');
   if(cardSearch){
+    cardEditingId='';
+    cardManagerFocusId=cardSearch.dataset.searchCard||'';
     openCardManager(cardSearch.dataset.searchGroup);
     return;
   }
