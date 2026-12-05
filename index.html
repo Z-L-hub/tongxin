@@ -1374,6 +1374,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
           <div class="chips" id="cardGroupChips"></div>
           <div class="card-actions">
             <button class="ghost-btn" id="addCardsBtn" type="button"><svg class="icon"><use href="#i-plus"/></svg>添加字卡</button>
+            <button class="ghost-btn" id="clearCardsBtn" type="button"><svg class="icon"><use href="#i-x"/></svg>一键清除</button>
           </div>
           <div class="mj-pat-entry">
             <div class="mj-pat-entry-copy">
@@ -2869,6 +2870,7 @@ function cacheUI(){
   ui.viewBuiltinCardsBtn=document.getElementById('viewBuiltinCardsBtn');
   ui.builtinCardsCount=document.getElementById('builtinCardsCount');
   ui.addCardsBtn=document.getElementById('addCardsBtn');
+  ui.clearCardsBtn=document.getElementById('clearCardsBtn');
   ui.mjPatSummary=document.getElementById('mjPatSummary');
   ui.manageMjPatsBtn=document.getElementById('manageMjPatsBtn');
   ui.autoEnabledSwitch=document.getElementById('autoEnabledSwitch');
@@ -4917,6 +4919,27 @@ function openCardManager(selectedGroup){
   });
 }
 
+function openClearCardsConfirm(){
+  const total=state.cards.items.length;
+  if(!total){ toast('没有可清除的字卡'); return; }
+  openSheet({
+    title:'一键清除字卡',
+    desc:'此操作不可恢复',
+    body:'<p style="margin:0;font-size:11px;line-height:1.7;color:var(--ink)">将删除你添加的全部 <b>'+total+'</b> 条字卡（所有分组）。内置字卡不受影响，分组会保留。</p>'+
+      '<button class="primary-btn wide" id="confirmClearCardsBtn" type="button">确认清除 '+total+' 条字卡</button>',
+    onMount(sheet){
+      $('#confirmClearCardsBtn',sheet).addEventListener('click',()=>{
+        state.cards.items=[];
+        scheduleSave();
+        renderContent();
+        renderStorageStats();
+        closeSheet();
+        toast('已清除全部字卡');
+      });
+    }
+  });
+}
+
 function renderBuiltinCardsList(sheet,query){
   const list=$('#builtinCardList',sheet);
   if(!list) return;
@@ -5452,6 +5475,7 @@ function wireEvents(){
   });
   if(ui.viewBuiltinCardsBtn) ui.viewBuiltinCardsBtn.addEventListener('click',openBuiltinCardsSheet);
   ui.addCardsBtn.addEventListener('click',()=>openCardManager(state.cards.groups[0].id));
+  if(ui.clearCardsBtn) ui.clearCardsBtn.addEventListener('click',openClearCardsConfirm);
   ui.manageMjPatsBtn.addEventListener('click',openMjPatManager);
   ui.cardSearchInput.addEventListener('input',()=>{
     cardQuery=ui.cardSearchInput.value;
