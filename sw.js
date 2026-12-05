@@ -1,4 +1,4 @@
-const CACHE = 'tongxin-v1';
+const CACHE = 'tongxin-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (event) => {
   // 页面导航：网络优先，离线时回退到缓存的应用外壳
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
