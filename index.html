@@ -983,6 +983,14 @@ input[type="range"]::-moz-range-thumb{
 .sheet-body{flex:1;min-height:0;overflow-y:auto;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
 .sheet-grabber{display:none;width:32px;height:3px;border-radius:3px;background:#e4e4e8;margin:7px auto 2px}
 .sheet .primary-btn.wide{margin-top:12px}
+.builtin-card-toolbar{position:sticky;top:-14px;background:#fff;padding-bottom:6px;z-index:2}
+.builtin-card-count{font-size:8.5px;color:var(--faint);margin:2px 2px 8px}
+.builtin-card-list{display:flex;flex-direction:column;gap:6px}
+.builtin-card-row{width:100%;display:flex;gap:8px;align-items:flex-start;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:10.5px;line-height:1.55;color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
+.builtin-card-row:active{border-color:var(--accent);background:var(--soft)}
+.builtin-card-row .idx{flex:none;color:var(--faint);font-size:8.5px;min-width:28px;font-variant-numeric:tabular-nums;padding-top:1px}
+.builtin-card-row .txt{flex:1;min-width:0;word-break:break-word}
+.builtin-card-empty{text-align:center;color:var(--muted);font-size:9.5px;padding:28px 0}
 
 /* 消息操作 */
 .message-actions .sheet-body{padding-top:12px}
@@ -1340,6 +1348,13 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
               <span class="setting-desc">关闭后，聊天和回信只从你添加的字卡里抽取</span>
             </div>
             <div class="setting-control"><button class="switch" id="builtinCardsSwitch" type="button" role="switch" aria-checked="true" aria-label="使用内置字卡"><span class="sr-only">使用内置字卡</span></button></div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <span class="setting-name">内置字卡</span>
+              <span class="setting-desc" id="builtinCardsCount">共 276 条，聊天与写信都会从中抽取</span>
+            </div>
+            <div class="setting-control"><button class="soft-btn" id="viewBuiltinCardsBtn" type="button">查看</button></div>
           </div>
           <div class="setting-row">
             <div class="setting-copy">
@@ -2847,6 +2862,8 @@ function cacheUI(){
   ui.cardGroupChips=document.getElementById('cardGroupChips');
   ui.manageCardsBtn=document.getElementById('manageCardsBtn');
   ui.builtinCardsSwitch=document.getElementById('builtinCardsSwitch');
+  ui.viewBuiltinCardsBtn=document.getElementById('viewBuiltinCardsBtn');
+  ui.builtinCardsCount=document.getElementById('builtinCardsCount');
   ui.addCardsBtn=document.getElementById('addCardsBtn');
   ui.mjPatSummary=document.getElementById('mjPatSummary');
   ui.manageMjPatsBtn=document.getElementById('manageMjPatsBtn');
@@ -3815,6 +3832,7 @@ function syncContentControls(){
   renderCardGroupChips();
   renderCardSearch();
   if(ui.builtinCardsSwitch) ui.builtinCardsSwitch.setAttribute('aria-checked',state.cards.useBuiltin!==false?'true':'false');
+  if(ui.builtinCardsCount) ui.builtinCardsCount.textContent='共 '+BUILTIN_CARDS.length+' 条，聊天与写信都会从中抽取';
   if(ui.mjPatSummary) ui.mjPatSummary.textContent=state.mjPats.items.length+' 条 · 他也会拍拍你';
   syncScheduleHints();
 }
@@ -4893,6 +4911,50 @@ function openCardManager(selectedGroup){
   });
 }
 
+function renderBuiltinCardsList(sheet,query){
+  const list=$('#builtinCardList',sheet);
+  if(!list) return;
+  const q=String(query||'').trim().toLowerCase();
+  const rows=BUILTIN_CARDS.map((text,i)=>({text,i})).filter(o=>!q||o.text.toLowerCase().includes(q));
+  const count=$('#builtinCardCount',sheet);
+  if(count) count.textContent=(q?('匹配 '+rows.length+' / '):'共 ')+BUILTIN_CARDS.length+' 条';
+  if(!rows.length){ list.innerHTML='<div class="builtin-card-empty">没有匹配的字卡</div>'; return; }
+  list.innerHTML=rows.map(o=>'<button class="builtin-card-row" type="button" data-copy="'+attr(o.text)+'"><span class="idx">'+(o.i+1)+'</span><span class="txt">'+esc(o.text)+'</span></button>').join('');
+}
+
+function openBuiltinCardsSheet(){
+  openSheet({
+    title:'内置字卡',
+    desc:'聊天回复、主动消息与写信都会从这里随机抽取',
+    body:
+      '<div class="builtin-card-toolbar">'+
+        '<div class="search-box" style="margin-bottom:6px"><svg class="icon"><use href="#i-search"/></svg>'+
+        '<input id="builtinCardSearch" type="search" placeholder="搜索内置字卡" autocomplete="off" aria-label="搜索内置字卡">'+
+        '<button class="search-clear" type="button" aria-label="清空" hidden><svg class="icon"><use href="#i-x"/></svg></button></div>'+
+        '<div class="builtin-card-count" id="builtinCardCount">共 '+BUILTIN_CARDS.length+' 条</div>'+
+      '</div>'+
+      '<div class="builtin-card-list" id="builtinCardList"></div>',
+    onMount(sheet){
+      const input=$('#builtinCardSearch',sheet);
+      const clear=$('.search-clear',sheet);
+      const render=()=>{
+        const q=input.value;
+        renderBuiltinCardsList(sheet,q);
+        clear.hidden=!q.trim();
+      };
+      render();
+      input.addEventListener('input',render);
+      clear.addEventListener('click',()=>{ input.value=''; input.focus(); render(); });
+      sheet.addEventListener('click',e=>{
+        const row=e.target.closest('[data-copy]');
+        if(!row) return;
+        const text=row.getAttribute('data-copy');
+        copyPlainText(text).then(()=>toast('已复制：'+(text.length>12?text.slice(0,12)+'…':text))).catch(()=>toast('复制失败'));
+      });
+    }
+  });
+}
+
 /* ---------- mj 状态 ---------- */
 function moodSheetBody(editingId){
   const moods=Array.isArray(state.profile.mjMoods)?state.profile.mjMoods:[];
@@ -5382,6 +5444,7 @@ function wireEvents(){
     if(!next&&!state.cards.items.length) toast('内置字卡已关闭，建议先添加一些字卡');
     else toast(next?'已开启内置字卡':'已关闭内置字卡');
   });
+  if(ui.viewBuiltinCardsBtn) ui.viewBuiltinCardsBtn.addEventListener('click',openBuiltinCardsSheet);
   ui.addCardsBtn.addEventListener('click',()=>openCardManager(state.cards.groups[0].id));
   ui.manageMjPatsBtn.addEventListener('click',openMjPatManager);
   ui.cardSearchInput.addEventListener('input',()=>{
