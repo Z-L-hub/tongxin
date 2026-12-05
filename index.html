@@ -346,6 +346,20 @@ body[data-chatbg="custom"] .composer-wrap{background:rgba(255,255,255,.85)}
 .pat-note span{min-width:0;word-break:break-word}
 .pat-note time{flex:none;color:var(--faint);font-size:8px;letter-spacing:.02em}
 .pat-note time::before{content:"·";margin-right:4px}
+.msg-row.call-row{justify-content:center;margin:2px 0 16px}
+.call-note{
+  display:inline-flex;align-items:center;gap:6px;max-width:88%;
+  padding:5px 10px;border-radius:999px;
+  background:rgba(var(--accent-rgb),.06);border:1px solid rgba(var(--accent-rgb),.13);
+  color:var(--muted);font-size:9.5px;line-height:1.55;
+  box-shadow:0 1px 0 rgba(30,30,36,.02);
+}
+.call-note .icon{width:12px;height:12px;color:var(--accent);opacity:.85;flex:none}
+.call-note span{min-width:0;word-break:break-word}
+.call-note time{flex:none;color:var(--faint);font-size:8px;letter-spacing:.02em}
+.call-note time::before{content:"·";margin-right:4px}
+.call-note.warn{background:rgba(224,86,86,.07);border-color:rgba(224,86,86,.2);color:#b35050}
+.call-note.warn .icon{color:#d86262;opacity:.92}
 
 .composer-wrap{
   flex:none;padding:9px 11px calc(9px + env(safe-area-inset-bottom));
@@ -2154,6 +2168,7 @@ function freshState(){
       rejectChance:0,proactiveChance:0,nextCallCheckAt:0
     },
     calls:{items:[]},
+    callSession:null,
     pats:{items:DEFAULT_PATS.map(p=>({...p}))},
     mjPats:{items:DEFAULT_MJ_PATS.map(p=>({...p}))},
     patCfg:{replyChance:8},
@@ -2201,15 +2216,22 @@ function hydrate(raw){
 
   const chatRaw=(src.chat&&typeof src.chat==='object')?src.chat:{};
   safe.chat={...base.chat,...chatRaw};
-  safe.chat.messages=Array.isArray(chatRaw.messages)?chatRaw.messages.filter(m=>m&&typeof m==='object'&&m.ts).map(m=>({
-    id:m.id||uid('m'),
-    from:m.from==='me'?'me':'mj',
-    type:m.type==='sticker'?'sticker':(m.type==='pat'?'pat':'text'),
-    text:typeof m.text==='string'?m.text:'',
-    stickerId:m.stickerId||'',
-    quote:m.quote&&typeof m.quote==='object'?{from:m.quote.from==='me'?'me':'mj',text:String(m.quote.text||'')}:null,
-    ts:Number(m.ts)||Date.now()
-  })):base.chat.messages;
+  safe.chat.messages=Array.isArray(chatRaw.messages)?chatRaw.messages.filter(m=>m&&typeof m==='object'&&m.ts).map(m=>{
+    const isCall=m.type==='call';
+    const event=isCall&&['incoming','missed','declined','completed','cancelled'].includes(m.event)?m.event:'';
+    return {
+      id:m.id||uid('m'),
+      from:m.from==='me'?'me':'mj',
+      type:m.type==='sticker'?'sticker':(m.type==='pat'?'pat':(isCall?'call':'text')),
+      text:typeof m.text==='string'?m.text:'',
+      stickerId:m.stickerId||'',
+      quote:m.quote&&typeof m.quote==='object'?{from:m.quote.from==='me'?'me':'mj',text:String(m.quote.text||'')}:null,
+      event,
+      dir:isCall&&m.dir==='out'?'out':'in',
+      duration:isCall?Math.max(0,Math.round(Number(m.duration)||0)):0,
+      ts:Number(m.ts)||Date.now()
+    };
+  }):base.chat.messages;
   safe.chat.pending=Array.isArray(chatRaw.pending)?chatRaw.pending.filter(p=>p&&p.text&&Number(p.due)).map(p=>({
     id:p.id||uid('p'),text:String(p.text),due:Number(p.due),patRoll:!!p.patRoll
   })).sort((a,b)=>a.due-b.due):[];
@@ -2283,6 +2305,22 @@ function hydrate(raw){
     duration:Math.max(0,Math.round(Number(c.duration)||0)),
     ts:Number(c.ts)||Date.now()
   })).sort((a,b)=>b.ts-a.ts).slice(0,500);
+
+  const cs=src.callSession;
+  if(cs&&typeof cs==='object'&&['dialing','ringing','connected'].includes(cs.phase)&&Number(cs.startedAt)>0){
+    const phase=cs.phase;
+    safe.callSession={
+      dir:cs.dir==='out'?'out':'in',
+      phase,
+      startedAt:Number(cs.startedAt),
+      connectedAt:phase==='connected'?Number(cs.connectedAt)||0:0,
+      connectDueAt:phase==='dialing'?Number(cs.connectDueAt)||0:0,
+      missDueAt:phase==='ringing'?Number(cs.missDueAt)||0:0,
+      willReject:!!cs.willReject
+    };
+  }else{
+    safe.callSession=null;
+  }
 
   safe.pats={items:[]};
   const patRaw=(src.pats&&Array.isArray(src.pats.items))?src.pats.items:null;
@@ -2903,7 +2941,7 @@ function renderChat(options){
   const stick=chatIsNearBottom();
   const messages=state.chat.messages;
   let lastOwnId=null;
-  for(let i=messages.length-1;i>=0;i--){ if(messages[i].from==='me'){ lastOwnId=messages[i].id; break; } }
+  for(let i=messages.length-1;i>=0;i--){ if(messages[i].from==='me'&&messages[i].type!=='call'){ lastOwnId=messages[i].id; break; } }
   let html='';
   let lastDay='';
   if(!messages.length){
@@ -2922,6 +2960,14 @@ function renderChat(options){
       const patText=String(msg.text||'').replace(/^\s*(?:你拍了拍他|他拍了拍你)\s*：\s*/,'');
       html+='<div class="msg-row pat-row" data-msg-id="'+attr(msg.id)+'" id="msg-'+attr(msg.id)+'">'+
         '<div class="pat-note"><svg class="icon"><use href="#i-heart"/></svg><span>'+esc(patText)+'</span><time>'+formatTime(msg.ts)+'</time></div>'+
+        '</div>';
+      return;
+    }
+    if(msg.type==='call'){
+      const noteText=msg.text||callNoteText(msg);
+      const warn=msg.event==='missed'||msg.event==='declined';
+      html+='<div class="msg-row call-row" data-msg-id="'+attr(msg.id)+'" id="msg-'+attr(msg.id)+'">'+
+        '<div class="call-note'+(warn?' warn':'')+'"><svg class="icon"><use href="#i-phone"/></svg><span>'+esc(noteText)+'</span><time>'+formatTime(msg.ts)+'</time></div>'+
         '</div>';
       return;
     }
@@ -3015,6 +3061,50 @@ function deliverMjMessage(text){
   }
   updateHeaderStatus();
   renderStorageStats();
+}
+
+/* ---------- 通话事件消息 ---------- */
+function callNoteText(msg){
+  if(!msg) return '';
+  switch(msg.event){
+    case 'incoming': return '他给你打了个电话';
+    case 'missed': return '未接来电';
+    case 'declined': return msg.dir==='out'?'对方暂时无法接听':'你拒接了来电';
+    case 'completed': return '通话结束 · '+formatCallDuration(msg.duration||0);
+    case 'cancelled': return '已取消呼叫';
+    default: return typeof msg.text==='string'?msg.text:'通话';
+  }
+}
+function callNoteFrom(event,dir){
+  if(event==='incoming'||event==='missed') return 'mj';
+  if(event==='declined') return dir==='out'?'mj':'me';
+  if(event==='completed'||event==='cancelled') return 'me';
+  return 'mj';
+}
+function pushCallNote(event,dir,duration){
+  if(!state) return null;
+  const msg={
+    id:uid('m'),
+    from:callNoteFrom(event,dir),
+    type:'call',
+    event,
+    dir:dir==='out'?'out':'in',
+    duration:Math.max(0,Math.round(Number(duration)||0)),
+    text:'',
+    ts:Date.now()
+  };
+  msg.text=callNoteText(msg);
+  state.chat.messages.push(msg);
+  state.chat.readAt=Date.now();
+  if(currentPage==='chat') renderChat({scroll:'bottom'});
+  else if(ui.chatStream) renderChat({scroll:'keep'});
+  updateHeaderStatus();
+  renderStorageStats();
+  scheduleSave();
+  const title=event==='incoming'?('同心 · '+state.profile.mjName):'同心 · 通话';
+  const shouldNotice=(event==='incoming'||event==='missed')||(typeof document!=='undefined'&&document.hidden);
+  if(shouldNotice) pushSystemNotice(title,msg.text);
+  return msg;
 }
 
 function sendChatMessage(){
@@ -3194,31 +3284,26 @@ function clearCallTimers(){
 function startOutgoingCall(){
   if(callSession) return;
   const chance=Math.max(0,Number(state.callCfg.rejectChance)||0);
-  callSession={dir:'out',phase:'dialing',startedAt:Date.now(),connectedAt:0};
+  const willReject=chance>0&&Math.random()*100<chance;
+  const now=Date.now();
+  callSession=state.callSession={dir:'out',phase:'dialing',startedAt:now,connectedAt:0,willReject,connectDueAt:now+2000+Math.random()*1800,missDueAt:0};
   clearCallTimers();
   hideCallFloat();
   showCallScreen();
   setCallPhaseUI('正在呼叫 '+state.profile.mjName+'…','dialing');
-  const willReject=chance>0&&Math.random()*100<chance;
-  callConnectTimer=setTimeout(()=>{
-    callConnectTimer=null;
-    if(!callSession||callSession.phase!=='dialing') return;
-    if(willReject) endCall('declined','对方暂时无法接听');
-    else connectCall();
-  },2000+Math.random()*1800);
+  persistNow();
 }
 
 function startIncomingCall(){
   if(callSession) return;
-  callSession={dir:'in',phase:'ringing',startedAt:Date.now(),connectedAt:0};
+  const now=Date.now();
+  callSession=state.callSession={dir:'in',phase:'ringing',startedAt:now,connectedAt:0,connectDueAt:0,missDueAt:now+30000,willReject:false};
   clearCallTimers();
   hideCallFloat();
   showCallScreen();
   setCallPhaseUI('来电…','ringing');
-  callMissTimer=setTimeout(()=>{
-    callMissTimer=null;
-    if(callSession&&callSession.phase==='ringing') endCall('missed','未接来电');
-  },30000);
+  pushCallNote('incoming','in');
+  persistNow();
 }
 
 function connectCall(){
@@ -3226,24 +3311,31 @@ function connectCall(){
   clearCallTimers();
   callSession.phase='connected';
   callSession.connectedAt=Date.now();
+  callSession.connectDueAt=0;
+  callSession.missDueAt=0;
+  state.callSession=callSession;
   ui.callTimer.hidden=false;
   ui.callTimer.textContent='00:00';
   setCallPhaseUI('通话中','connected');
   minimizeCallScreen();
+  persistNow();
 }
 
 function endCall(status,message){
   if(!callSession) return;
   clearCallTimers();
   const session=callSession;
-  callSession=null;
   const endedAt=Date.now();
   const duration=session.connectedAt?Math.max(0,Math.round((endedAt-session.connectedAt)/1000)):0;
+  callSession=null;
+  state.callSession=null;
   if(!Array.isArray(state.calls.items)) state.calls.items=[];
   state.calls.items.unshift({id:uid('call'),dir:session.dir,status,duration,ts:endedAt});
   if(state.calls.items.length>500) state.calls.items.length=500;
   ui.callScreen.classList.remove('show');
   hideCallFloat();
+  const event=['incoming','missed','declined','completed','cancelled'].includes(status)?status:'completed';
+  pushCallNote(event,session.dir,duration);
   renderStorageStats();
   syncCallHints();
   persistNow();
@@ -3261,7 +3353,18 @@ function updateCallTimer(){
 
 function processCallTimers(now){
   const cfg=state.callCfg;
-  if(callSession) return false;
+  if(callSession){
+    if(callSession.phase==='dialing'&&callSession.connectDueAt&&now>=callSession.connectDueAt){
+      if(callSession.willReject) endCall('declined','对方暂时无法接听');
+      else connectCall();
+      return true;
+    }
+    if(callSession.phase==='ringing'&&callSession.missDueAt&&now>=callSession.missDueAt){
+      endCall('missed','未接来电');
+      return true;
+    }
+    return false;
+  }
   const chance=Math.max(0,Number(cfg.proactiveChance)||0);
   if(chance>0){
     if(!cfg.nextCallCheckAt){
@@ -3278,6 +3381,34 @@ function processCallTimers(now){
     return true;
   }
   return false;
+}
+
+function recoverCallSession(){
+  if(!callSession) return;
+  const now=Date.now();
+  if(callSession.phase==='dialing'&&callSession.connectDueAt&&now>=callSession.connectDueAt){
+    if(callSession.willReject) endCall('declined','对方暂时无法接听');
+    else connectCall();
+    return;
+  }
+  if(callSession.phase==='ringing'&&callSession.missDueAt&&now>=callSession.missDueAt){
+    endCall('missed','未接来电');
+    return;
+  }
+  if(callSession.phase==='connected'){
+    ui.callTimer.hidden=false;
+    showCallFloat();
+    updateCallTimer();
+    return;
+  }
+  showCallScreen();
+  if(callSession.phase==='ringing'){
+    setCallPhaseUI('来电…','ringing');
+    pushSystemNotice('同心 · '+state.profile.mjName,'他给你打了个电话');
+  }else{
+    setCallPhaseUI('正在呼叫 '+state.profile.mjName+'…','dialing');
+  }
+  updateCallTimer();
 }
 
 function syncCallHints(){
@@ -4683,7 +4814,9 @@ function closeAllOverlays(){
   if(callSession){
     clearCallTimers();
     callSession=null;
+    if(state) state.callSession=null;
     if(ui.callScreen) ui.callScreen.classList.remove('show');
+    hideCallFloat();
   }
   if(ui.lettersScreen){
     ui.letterComposeScreen.classList.remove('show');
@@ -5085,7 +5218,7 @@ function wireEvents(){
   document.addEventListener('keydown',handleEscape);
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden&&state) persistNow();
-    if(!document.hidden&&state) syncNotificationUI();
+    if(!document.hidden){ if(state) syncNotificationUI(); tickTimers(); }
   });
   window.addEventListener('pagehide',()=>{ if(state) persistNow(); });
 }
@@ -5221,6 +5354,8 @@ async function init(){
   wireEvents();
   renderMoodPreview();
   updateHeaderStatus();
+  callSession=state.callSession||null;
+  recoverCallSession();
   initKeepAlive();
   setPage('chat',true);
   setTimeout(tickTimers,320);
