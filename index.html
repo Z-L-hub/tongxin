@@ -3187,6 +3187,8 @@ let pushSyncRunning=false;
 let pushSyncQueued=false;
 let pushSubscriptionReady=false;
 let pushLastPayload='';
+let pushSyncStage='';
+let pushSubscriptionError='';
 function isIosDevice(){
   return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 }
@@ -3229,7 +3231,7 @@ async function serverPushApi(path,body){
     const response=await fetch(PUSH_SERVER_URL+path,options);
     const data=await response.json().catch(()=>({}));
     if(!response.ok||data.ok===false){
-      const message=typeof data.error==='string'?data.error:(data.error&&data.error.message);
+      const message=typeof data.message==='string'?data.message:(typeof data.error==='string'?data.error:(data.error&&data.error.message));
       const error=new Error(message||('推送服务请求失败（'+response.status+'）'));
       error.status=response.status;
       throw error;
@@ -3269,6 +3271,9 @@ function syncServerPushUI(){
   }else if(permission==='denied'){
     title='通知权限已被拒绝';
     text='请在浏览器站点设置中允许通知，然后重新打开开关。';
+  }else if(pushSubscriptionError){
+    title='连接失败：'+(pushSyncStage||'未知步骤');
+    text=pushSubscriptionError+'。请保留或截图这段提示，便于定位具体原因。';
   }else if(enabled&&pushSubscriptionReady){
     title='服务器后台推送已连接';
     text='主动消息与主动来信到点时，即使页面在后台或已关闭，也会收到系统通知。';
@@ -3281,13 +3286,22 @@ async function syncServerPushSubscription(){
   if(!state||!state.auto.serverPush||notificationPermission()!=='granted'||!serverPushSupported()) return false;
   if(pushSyncRunning){pushSyncQueued=true;return false;}
   pushSyncRunning=true;
+  pushSubscriptionError='';
+  pushSyncStage='启动浏览器后台组件';
   try{
-    const registration=await navigator.serviceWorker.ready;
+    let swReadyTimer=null;
+    const registration=await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((resolve,reject)=>{swReadyTimer=setTimeout(()=>reject(new Error('浏览器后台组件启动超时，请强制刷新后重试')),12000);})
+    ]);
+    clearTimeout(swReadyTimer);
     if(!pushPublicKeyCache){
+      pushSyncStage='读取推送服务器公钥';
       const config=await serverPushApi('/api/push/config');
       if(!config.publicKey) throw new Error('推送服务器未返回公钥');
       pushPublicKeyCache=config.publicKey;
     }
+    pushSyncStage='注册浏览器推送服务';
     let subscription=await registration.pushManager.getSubscription();
     if(!subscription){
       subscription=await registration.pushManager.subscribe({
@@ -3295,6 +3309,7 @@ async function syncServerPushSubscription(){
         applicationServerKey:pushKeyBytes(pushPublicKeyCache)
       });
     }
+    pushSyncStage='保存订阅到同心服务器';
     const payload={clientId:serverPushClientId(),subscription:subscription.toJSON(),settings:serverPushSettings()};
     const serialized=JSON.stringify(payload);
     if(serialized!==pushLastPayload){
@@ -3302,10 +3317,13 @@ async function syncServerPushSubscription(){
       pushLastPayload=serialized;
     }
     pushSubscriptionReady=true;
+    pushSyncStage='';
     syncServerPushUI();
     return true;
   }catch(err){
     pushSubscriptionReady=false;
+    const message=String(err&&err.message||err||'未知错误').slice(0,220);
+    pushSubscriptionError=(err&&err.name?err.name+': ':'')+message;
     syncServerPushUI();
     throw err;
   }finally{
@@ -3342,6 +3360,8 @@ async function enableServerPush(){
   }
   state.auto.serverPush=true;
   pushSubscriptionReady=false;
+  pushSubscriptionError='';
+  pushSyncStage='';
   syncServerPushUI();
   try{
     await syncServerPushSubscription();
@@ -3359,7 +3379,7 @@ async function enableServerPush(){
     }catch(e){}
     syncServerPushUI();
     scheduleSave();
-    toast('推送服务器连接失败，请稍后重试');
+    toast('连接失败：'+(pushSyncStage||'未知步骤')+'，请查看页面提示');
     return false;
   }
 }
@@ -3369,6 +3389,8 @@ async function disableServerPush(){
   state.auto.serverPush=false;
   pushSubscriptionReady=false;
   pushLastPayload='';
+  pushSubscriptionError='';
+  pushSyncStage='';
   syncServerPushUI();
   scheduleSave();
   const clientId=serverPushClientId();
