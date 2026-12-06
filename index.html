@@ -3386,12 +3386,23 @@ async function syncServerPushSubscription(){
       pushPublicKeyCache=config.publicKey;
     }
     pushSyncStage='注册浏览器推送服务';
+    const subOptions={userVisibleOnly:true,applicationServerKey:pushKeyBytes(pushPublicKeyCache)};
     let subscription=await registration.pushManager.getSubscription();
+    // 部分浏览器会残留一个无 endpoint 的失效订阅，先清理再重新订阅
+    if(subscription&&!subscription.endpoint){
+      try{await subscription.unsubscribe();}catch(e){}
+      subscription=null;
+    }
     if(!subscription){
-      subscription=await registration.pushManager.subscribe({
-        userVisibleOnly:true,
-        applicationServerKey:pushKeyBytes(pushPublicKeyCache)
-      });
+      subscription=await registration.pushManager.subscribe(subOptions);
+      // 部分移动浏览器在推送服务不可用时会 resolve 为 null 而非抛错，稍等后重试一次
+      if(!subscription){
+        await new Promise(r=>setTimeout(r,800));
+        subscription=await registration.pushManager.subscribe(subOptions);
+      }
+    }
+    if(!subscription||!subscription.endpoint||typeof subscription.toJSON!=='function'){
+      throw new Error('浏览器未生成推送订阅：请确认已允许通知，关闭开关后重新开启；若仍失败，可能是当前浏览器的推送服务暂时不可用（部分手机需安装对应服务框架）');
     }
     pushSyncStage='保存订阅到同心服务器';
     const payload={clientId:serverPushClientId(),subscription:subscription.toJSON(),settings:serverPushSettings()};
