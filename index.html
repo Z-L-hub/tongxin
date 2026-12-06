@@ -1292,8 +1292,12 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             </div>
             <button class="soft-btn" id="addStickerTop" type="button"><svg class="icon"><use href="#i-plus"/></svg>添加</button>
           </div>
+          <div class="segmented" id="stickerOwnerSeg" role="group" aria-label="表情包归属" style="margin:0 0 10px">
+            <button type="button" data-sticker-owner="me" class="active">我的</button>
+            <button type="button" data-sticker-owner="mj">他的</button>
+          </div>
           <div class="sticker-grid" id="stickerGrid"></div>
-          <p class="hint">表情会保存在本机，聊天时点输入框旁的笑脸即可发送。</p>
+          <p class="hint">「我的」表情聊天时你发送，「他的」表情他会主动发。</p>
         </div>
 
         <div class="card">
@@ -1906,6 +1910,17 @@ const DEFAULT_STICKERS = [
   {id:'st-music',kind:'emoji',value:'🎵',name:'音符'}
 ];
 
+const DEFAULT_MJ_STICKERS = [
+  {id:'mjs-star',kind:'emoji',value:'✨',name:'星光',owner:'mj'},
+  {id:'mjs-moon',kind:'emoji',value:'🌙',name:'月亮',owner:'mj'},
+  {id:'mjs-cup',kind:'emoji',value:'☕',name:'热饮',owner:'mj'},
+  {id:'mjs-cloud',kind:'emoji',value:'☁️',name:'云',owner:'mj'},
+  {id:'mjs-heart',kind:'emoji',value:'💙',name:'蓝心',owner:'mj'},
+  {id:'mjs-bubble',kind:'emoji',value:'🫧',name:'泡泡',owner:'mj'},
+  {id:'mjs-cat',kind:'emoji',value:'🧸',name:'小熊',owner:'mj'},
+  {id:'mjs-note',kind:'emoji',value:'🎶',name:'旋律',owner:'mj'}
+];
+
 const BUILTIN_CARDS = [
   '我在。',
   '刚看到消息，今天怎么样？',
@@ -2487,7 +2502,7 @@ function freshState(){
     mjPats:{items:DEFAULT_MJ_PATS.map(p=>({...p}))},
     patCfg:{replyChance:8},
     letters:{items:[]},
-    stickers:DEFAULT_STICKERS.map(s=>({...s})),
+    stickers:[...DEFAULT_STICKERS.map(s=>({...s,owner:'me'})),...DEFAULT_MJ_STICKERS.map(s=>({...s}))],
     cards:{
       groups:[{id:'mine',name:'我的收藏'}],
       items:[],
@@ -2686,10 +2701,13 @@ function hydrate(raw){
     };
   });
 
-  safe.stickers=Array.isArray(src.stickers)?src.stickers.filter(s=>s&&s.id&&s.kind).map(s=>({
-    id:s.id,kind:s.kind==='image'?'image':'emoji',
+  const srcStickers=Array.isArray(src.stickers)?src.stickers:[];
+  const hadOwner=srcStickers.some(s=>s&&s.owner);
+  safe.stickers=Array.isArray(src.stickers)&&srcStickers.length?srcStickers.filter(s=>s&&s.id&&s.kind).map(s=>({
+    id:s.id,kind:s.kind==='image'?'image':'emoji',owner:s.owner==='mj'?'mj':'me',
     value:s.kind==='image'?safeImage(s.value):String(s.value||''),name:String(s.name||'表情').slice(0,30)
   })).filter(s=>s.kind!=='image'||s.value):base.stickers.map(s=>({...s}));
+  if(!hadOwner) safe.stickers.push(...DEFAULT_MJ_STICKERS.map(s=>({...s})));
   const legacyStickers={
     'st-rose':['🌸',{value:'🪐',name:'星球'}],
     'st-ribbon':['🎀',{value:'🧣',name:'围巾'}],
@@ -3703,7 +3721,8 @@ function getSticker(id){
 }
 const MJ_STICKER_CHANCE=.25;
 function pickRandomMjSticker(){
-  const items=state&&Array.isArray(state.stickers)?state.stickers:[];
+  const items=state&&Array.isArray(state.stickers)
+    ?state.stickers.filter(s=>s.owner==='mj'):[];
   if(!items.length||Math.random()>=MJ_STICKER_CHANCE) return null;
   return items[randomInt(0,items.length-1)];
 }
@@ -4292,9 +4311,11 @@ function renderContent(){
   syncContentControls();
 }
 
+let stickerOwner='me';
 function renderStickers(){
   if(!ui.stickerGrid) return;
-  ui.stickerGrid.innerHTML=state.stickers.map(s=>{
+  const list=state.stickers.filter(s=>(s.owner==='mj'?'mj':'me')===stickerOwner);
+  ui.stickerGrid.innerHTML=list.map(s=>{
     const inner=s.kind==='image'
       ?'<img class="sticker-img" src="'+attr(s.value)+'" alt="'+attr(s.name||'表情')+'">'
       :'<span class="sticker-emoji">'+esc(s.value)+'</span>';
@@ -4302,7 +4323,11 @@ function renderStickers(){
       '<button class="sticker-del" type="button" data-sticker-del="'+attr(s.id)+'" aria-label="删除表情"><svg class="icon"><use href="#i-x"/></svg></button></div>';
   }).join('')+
   '<button class="sticker-tile sticker-add" type="button" id="stickerAddTile"><svg class="icon"><use href="#i-plus"/></svg><span>添加</span></button>';
-  ui.stickerSummary.textContent=state.stickers.length+' 个表情 · 只在你的设备里';
+  ui.stickerSummary.textContent=list.length+' 个'+(stickerOwner==='mj'?'他的':'我的')+'表情 · 只在你的设备里';
+  const seg=document.getElementById('stickerOwnerSeg');
+  if(seg) seg.querySelectorAll('[data-sticker-owner]').forEach(btn=>{
+    btn.classList.toggle('active',(btn.dataset.stickerOwner==='mj'?'mj':'me')===stickerOwner);
+  });
 }
 
 function setSelectValue(select,value,labelSuffix){
@@ -5319,7 +5344,8 @@ function openMjPatManager(){
 
 /* ---------- 表情与字卡选择 ---------- */
 function openStickerPicker(){
-  if(!state.stickers.length){
+  const mine=state.stickers.filter(s=>s.owner!=='mj');
+  if(!mine.length){
     openSheet({title:'表情包',body:'<div class="empty-mini">还没有表情包。<br>去内容页添加喜欢的表情吧。</div>'+
       '<button class="primary-btn wide" type="button" id="goAddSticker">去内容页添加</button>',
       onMount(sheet){ $('#goAddSticker',sheet).addEventListener('click',()=>{closeSheet();setPage('content');}); }});
@@ -5328,7 +5354,7 @@ function openStickerPicker(){
   openSheet({
     title:'表情包',
     desc:'点击直接发送',
-    body:'<div class="picker-sticky-wrap">'+state.stickers.map(s=>
+    body:'<div class="picker-sticky-wrap">'+mine.map(s=>
       '<button class="picker-sticker" type="button" data-send-sticker="'+attr(s.id)+'">'+
       (s.kind==='image'?'<img src="'+attr(s.value)+'" alt="'+attr(s.name||'表情')+'">':'<span class="emoji">'+esc(s.value)+'</span>')+
       '</button>').join('')+'</div><p class="picker-tip">表情只保存在本机</p>',
@@ -5769,7 +5795,7 @@ async function addStickers(){
     try{
       const data=await compressImage(file,360,.9,false);
       const base=String(file.name||'表情').replace(/\.[^.]+$/,'').slice(0,20)||'表情';
-      state.stickers.push({id:uid('st'),kind:'image',value:data,name:base});
+      state.stickers.push({id:uid('st'),kind:'image',owner:stickerOwner,value:data,name:base});
       added++;
     }catch(err){ failed++; }
   }
@@ -6444,6 +6470,13 @@ function wireEvents(){
 function handleGlobalClick(e){
   const closeTarget=e.target.closest('[data-close-sheet]');
   if(closeTarget){ closeSheet(); return; }
+
+  const stickerOwnerBtn=e.target.closest('[data-sticker-owner]');
+  if(stickerOwnerBtn){
+    stickerOwner=stickerOwnerBtn.dataset.stickerOwner==='mj'?'mj':'me';
+    renderStickers();
+    return;
+  }
 
   const stickerDel=e.target.closest('[data-sticker-del]');
   if(stickerDel){
