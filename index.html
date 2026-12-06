@@ -4829,17 +4829,36 @@ function pickFile(options){
     input.value='';
     input.accept=options&&options.accept?options.accept:'*/*';
     input.multiple=!!(options&&options.multiple);
-    let settled=false;
+    let settled=false,pollTimer=0,hardTimer=0;
+    const cleanup=()=>{
+      input.onchange=null;
+      input.oncancel=null;
+      clearInterval(pollTimer);
+      clearTimeout(hardTimer);
+      window.removeEventListener('focus',checkFiles);
+      document.removeEventListener('visibilitychange',onVisibility);
+    };
     const finish=files=>{
       if(settled) return;
       settled=true;
-      input.onchange=null;
-      input.oncancel=null;
+      cleanup();
       resolve(files&&files.length?files:null);
     };
+    /* 有些安卓 WebView 选完图不派发 change 事件，这里主动轮询兜底 */
+    const checkFiles=()=>{
+      if(settled||!input.files||!input.files.length) return;
+      finish(Array.from(input.files));
+    };
+    const onVisibility=()=>{
+      if(document.visibilityState==='visible') setTimeout(checkFiles,250);
+    };
     input.onchange=()=>finish(input.files?Array.from(input.files):[]);
-    /* 部分安卓 WebView 取消选择时不触发 change，靠 cancel 事件兜底，避免下次点击失效 */
+    /* 取消选择时部分环境不触发 change，用 cancel 事件兜底，避免下次点击失效 */
     input.oncancel=()=>finish(null);
+    window.addEventListener('focus',checkFiles);
+    document.addEventListener('visibilitychange',onVisibility);
+    pollTimer=setInterval(checkFiles,700);
+    hardTimer=setTimeout(()=>finish(null),120000);
     try{ input.click(); }catch(err){ finish(null); }
   });
 }
