@@ -310,6 +310,23 @@ body[data-chatbg="custom"] .composer-wrap{background:rgba(255,255,255,.85)}
   box-shadow:0 3px 13px rgba(40,40,46,.08);background:#fafafa;
 }
 .msg-sticker-missing{font-size:11.5px;color:var(--muted);background:#f4f4f6;border-radius:9px;padding:7px 10px}
+.bubble.image-bubble{background:transparent!important;box-shadow:none!important;padding:1px 0}
+.msg-image-img{
+  display:block;max-width:210px;max-height:260px;border-radius:13px;object-fit:cover;cursor:zoom-in;
+  box-shadow:0 4px 15px rgba(40,40,46,.12);background:#f4f4f6;
+}
+.image-viewer{
+  position:fixed;inset:0;z-index:320;background:rgba(15,15,20,.86);display:flex;align-items:center;justify-content:center;
+  padding:22px;animation:ivFade .18s ease;
+}
+@keyframes ivFade{from{opacity:0}to{opacity:1}}
+.image-viewer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+.image-viewer .iv-close{
+  position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;
+  background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;
+}
+.image-viewer .iv-close:hover{background:rgba(255,255,255,.26)}
+.image-viewer .iv-close .icon{width:18px;height:18px}
 .quote-block{
   margin:0 0 6px;padding:5px 8px;border-left:2px solid rgba(var(--accent-rgb),.65);
   border-radius:2px 6px 6px 2px;background:rgba(255,255,255,.58);
@@ -1250,6 +1267,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             <textarea id="messageInput" rows="1" placeholder="写点什么…" aria-label="输入消息"></textarea>
             <button class="mini-icon tool-icon" id="openCallBtn" type="button" aria-label="打电话"><svg class="icon"><use href="#i-phone"/></svg></button>
             <button class="mini-icon tool-icon" id="openStickersBtn" type="button" aria-label="表情包"><svg class="icon"><use href="#i-smile"/></svg></button>
+            <button class="mini-icon tool-icon" id="sendImageBtn" type="button" aria-label="发图片"><svg class="icon"><use href="#i-image"/></svg></button>
             <button class="send-btn" id="sendBtn" type="button" aria-label="发送">
               <svg class="icon"><use href="#i-send"/></svg>
             </button>
@@ -2529,9 +2547,10 @@ function hydrate(raw){
     return {
       id:m.id||uid('m'),
       from:m.from==='me'?'me':'mj',
-      type:m.type==='sticker'?'sticker':(m.type==='pat'?'pat':(isCall?'call':'text')),
+      type:m.type==='image'?'image':(m.type==='sticker'?'sticker':(m.type==='pat'?'pat':(isCall?'call':'text'))),
       text:typeof m.text==='string'?m.text:'',
       stickerId:m.stickerId||'',
+      src:typeof m.src==='string'?m.src:'',
       quote:m.quote&&typeof m.quote==='object'?{from:m.quote.from==='me'?'me':'mj',text:String(m.quote.text||'')}:null,
       event,
       dir:isCall&&m.dir==='out'?'out':'in',
@@ -3704,6 +3723,7 @@ function renderChat(options){
     }
     const me=msg.from==='me';
     const isSticker=msg.type==='sticker';
+    const isImage=msg.type==='image';
     const isPat=msg.type==='pat';
     if(isPat){
       const patText=String(msg.text||'').replace(/^\s*(?:你拍了拍他|他拍了拍你)\s*：\s*/,'');
@@ -3722,7 +3742,9 @@ function renderChat(options){
     }
     const sticker=isSticker?getSticker(msg.stickerId):null;
     let bubbleContent='';
-    if(isSticker){
+    if(isImage){
+      bubbleContent='<img class="msg-image-img" src="'+attr(msg.src||'')+'" alt="'+attr(messageActionText(msg)||'图片')+'" data-view-image="1">';
+    }else if(isSticker){
       bubbleContent=stickerBody(sticker);
     }else{
       bubbleContent=quoteMarkup(msg.quote)+(msg.text?esc(msg.text):'');
@@ -3733,7 +3755,7 @@ function renderChat(options){
     }
     html+='<div class="msg-row '+(me?'me':'mj')+'" data-msg-id="'+attr(msg.id)+'" id="msg-'+attr(msg.id)+'">';
     html+=avatarMarkup(me?'me':'mj','sm');
-    html+='<div class="msg-body"><div class="bubble'+(isSticker?' sticker-bubble':'')+'">'+bubbleContent+'</div><div class="msg-meta">'+meta+'</div></div>';
+    html+='<div class="msg-body"><div class="bubble'+(isSticker?' sticker-bubble':'')+(isImage?' image-bubble':'')+'">'+bubbleContent+'</div><div class="msg-meta">'+meta+'</div></div>';
     html+='</div>';
   });
   if(state.chat.pending.length){
@@ -3896,6 +3918,57 @@ function sendSticker(sticker){
   scheduleAutoReply(sticker.name||'表情');
   persistNow();
   closeSheet();
+}
+
+function sendImage(src){
+  if(!src||typeof src!=='string') return;
+  state.chat.messages.push({
+    id:uid('m'),from:'me',type:'image',src,text:'',stickerId:'',ts:Date.now(),quote:composerQuote?{from:composerQuote.from,text:composerQuote.text}:null
+  });
+  setComposerQuote(null);
+  renderChat({scroll:'bottom'});
+  renderStorageStats();
+  scheduleAutoReply('图片');
+  persistNow();
+}
+
+async function pickAndSendImage(){
+  const files=await pickFile({accept:'image/*',multiple:true});
+  if(!files||!files.length) return;
+  for(const file of files){
+    try{
+      const src=await compressImage(file,1280,.88,false);
+      sendImage(src);
+    }catch(err){
+      toast('图片读取失败');
+    }
+  }
+}
+
+function openImageViewer(src){
+  if(!src) return;
+  closeImageViewer();
+  const layer=document.createElement('div');
+  layer.className='image-viewer';
+  layer.id='imageViewer';
+  layer.innerHTML='<button class="iv-close" type="button" aria-label="关闭"><svg class="icon"><use href="#i-x"/></svg></button>'+
+    '<img src="'+attr(src)+'" alt="图片预览">';
+  document.body.appendChild(layer);
+  layer.addEventListener('click',e=>{ if(e.target===layer||e.target.closest('.iv-close')) closeImageViewer(); });
+}
+function closeImageViewer(){
+  const el=document.getElementById('imageViewer');
+  if(el) el.remove();
+}
+function downloadDataUrl(src,name){
+  try{
+    let ext='png';
+    const m=/^data:image\/(png|jpe?g|gif|webp|bmp)/i.exec(src||'');
+    if(m){ ext=m[1].toLowerCase(); if(ext==='jpeg') ext='jpg'; }
+    const a=document.createElement('a');
+    a.href=src;a.download=(name||'tongxin-image')+'.'+ext;
+    document.body.appendChild(a);a.click();a.remove();
+  }catch(err){ toast('保存失败'); }
 }
 
 /* ---------- 定时器：聊天与信箱 ---------- */
@@ -4806,6 +4879,7 @@ function findMessage(id){
 }
 function messageActionText(msg){
   if(!msg) return '';
+  if(msg.type==='image') return '［图片］';
   if(msg.type==='sticker'){
     const s=getSticker(msg.stickerId);
     return '［表情］'+(s&&s.name?s.name:'');
@@ -4816,12 +4890,17 @@ function openMessageActions(id){
   const msg=findMessage(id);
   if(!msg) return;
   const preview=messageActionText(msg)||'消息';
+  const isImageMsg=msg.type==='image';
+  const imageActions=isImageMsg?
+    '<button class="action-btn" type="button" data-msg-act="view"><svg class="icon"><use href="#i-image"/></svg>查看</button>'+
+    '<button class="action-btn" type="button" data-msg-act="saveImage"><svg class="icon"><use href="#i-download"/></svg>保存</button>':'';
   openSheet({
     title:'消息操作',
     desc:'长按或右键唤起',
     className:'message-actions',
     body:'<div class="action-preview">'+esc(preview)+'</div>'+
       '<div class="action-grid">'+
+        imageActions+
         '<button class="action-btn" type="button" data-msg-act="quote"><svg class="icon"><use href="#i-quote"/></svg>引用</button>'+
         '<button class="action-btn" type="button" data-msg-act="copy"><svg class="icon"><use href="#i-copy"/></svg>复制</button>'+
         '<button class="action-btn" type="button" data-msg-act="search"><svg class="icon"><use href="#i-search"/></svg>搜索</button>'+
@@ -4831,7 +4910,11 @@ function openMessageActions(id){
       $$('[data-msg-act]',sheet).forEach(btn=>{
         btn.addEventListener('click',async()=>{
           const act=btn.dataset.msgAct;
-          if(act==='quote'){
+          if(act==='view'){
+            closeSheet(); openImageViewer(msg.src);
+          }else if(act==='saveImage'){
+            closeSheet(); downloadDataUrl(msg.src,'tongxin-image'); toast('已保存');
+          }else if(act==='quote'){
             setComposerQuote({from:msg.from,text:messageActionText(msg)||'［消息］'});
             closeSheet();
           }else if(act==='copy'){
@@ -5770,6 +5853,7 @@ async function clearAllData(){
 }
 
 function closeAllOverlays(){
+  closeImageViewer();
   closeSheet();
   closeChatSearch();
   closeConfirm(false);
@@ -5837,6 +5921,12 @@ function wireEvents(){
   ui.openLettersBtn.addEventListener('click',openLetters);
   ui.openCallBtn.addEventListener('click',startOutgoingCall);
   ui.openStickersBtn.addEventListener('click',openStickerPicker);
+  const sendImageBtn=document.getElementById('sendImageBtn');
+  if(sendImageBtn) sendImageBtn.addEventListener('click',pickAndSendImage);
+  ui.chatStream.addEventListener('click',e=>{
+    const img=e.target.closest('.msg-image-img');
+    if(img) openImageViewer(img.getAttribute('src'));
+  });
   ui.callActions.addEventListener('click',e=>{
     if(!callSession) return;
     if(e.target.closest('[data-call-accept]')){
@@ -6370,6 +6460,7 @@ function handleEscape(e){
     else endCall('cancelled');
     return;
   }
+  if(document.getElementById('imageViewer')){ closeImageViewer(); return; }
   if(document.getElementById('sheetLayer')){ closeSheet(); return; }
   if(document.getElementById('chatSearchScreen')){ closeChatSearch(); return; }
   if(ui.letterComposeScreen.classList.contains('show')){ ui.letterComposeScreen.classList.remove('show'); return; }
