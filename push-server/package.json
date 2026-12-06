@@ -1,0 +1,16 @@
+{
+  "name": "tongxin-push-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "同心 PWA Web Push 后端",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}

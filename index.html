@@ -1479,11 +1479,11 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
           <div class="auto-module">
             <div class="setting-row">
               <div class="setting-copy">
-                <span class="setting-name">后台消息推送</span>
-                <span class="setting-desc">他的回复或定时信件到达时，用系统通知提醒你</span>
+                <span class="setting-name">页面消息通知</span>
+                <span class="setting-desc">页面仍在运行时，他的回复或定时信件到达会提醒你</span>
               </div>
               <div class="setting-control">
-                <button class="switch" id="autoNotifySwitch" type="button" role="switch" aria-checked="false" aria-label="后台消息推送"><span class="sr-only">后台消息推送</span></button>
+                <button class="switch" id="autoNotifySwitch" type="button" role="switch" aria-checked="false" aria-label="页面消息通知"><span class="sr-only">页面消息通知</span></button>
               </div>
             </div>
             <div class="notify-box" id="notifyPermissionBox">
@@ -1493,7 +1493,26 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
               </div>
               <button class="quiet-btn" id="notifyPermissionBtn" type="button">开启权限</button>
             </div>
-            <p class="notify-limit">纯前端无法在页面完全关闭后继续运行；请保持本页打开或留在浏览器后台。部分浏览器也会限制本地页面的通知权限，可在站点设置中允许。</p>
+            <p class="notify-limit">页面通知依赖网页计时；页面完全关闭后无法继续运行。</p>
+          </div>
+          <div class="auto-module">
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-name">服务器后台推送</span>
+                <span class="setting-desc">页面切后台或关闭后，主动消息与主动来信仍会通知你</span>
+              </div>
+              <div class="setting-control">
+                <button class="switch" id="serverPushSwitch" type="button" role="switch" aria-checked="false" aria-label="服务器后台推送"><span class="sr-only">服务器后台推送</span></button>
+              </div>
+            </div>
+            <div class="notify-box" id="serverPushStatusBox">
+              <div class="notify-copy">
+                <b id="serverPushStatusTitle">服务器后台推送未开启</b>
+                <span id="serverPushStatusText">开启后会自动订阅，并可发送一条测试通知。</span>
+              </div>
+              <button class="quiet-btn" id="serverPushTestBtn" type="button" hidden>发送测试</button>
+            </div>
+            <p class="notify-limit">需同时开启「主动消息」或「主动来信」。通知只提醒有新内容，点进去后由本机生成并显示真实内容；聊天文字不会上传到推送服务器。iPhone/iPad 需先添加到主屏幕。</p>
           </div>
           <div class="auto-module">
             <div class="setting-row">
@@ -2434,7 +2453,7 @@ function freshState(){
     auto:{
       enabled:true,delay:3,delayValue:3,delayUnit:'s',count:'1-2',
       proactive:false,proactiveEvery:180,nextProactiveAt:0,
-      readReceipt:true,notify:false,keepAlive:false
+      readReceipt:true,notify:false,keepAlive:false,serverPush:false
     },
     letterCfg:{
       delay:10,count:3,
@@ -2550,6 +2569,7 @@ function hydrate(raw){
   safe.auto.readReceipt=safe.auto.readReceipt!==false;
   safe.auto.notify=!!safe.auto.notify;
   safe.auto.keepAlive=!!safe.auto.keepAlive;
+  safe.auto.serverPush=!!safe.auto.serverPush;
 
   safe.letterCfg={...base.letterCfg,...(src.letterCfg||{})};
   safe.letterCfg.delay=Math.max(0,Number(safe.letterCfg.delay)||0);
@@ -2757,6 +2777,7 @@ function setSaveText(text){
 }
 function scheduleSave(){
   setSaveText('正在保存…');
+  queueServerPushSync();
   clearTimeout(saveTimer);
   saveTimer=setTimeout(()=>{ persistNow(); },260);
 }
@@ -2891,6 +2912,11 @@ function cacheUI(){
   ui.notifyStatusTitle=document.getElementById('notifyStatusTitle');
   ui.notifyStatusText=document.getElementById('notifyStatusText');
   ui.notifyPermissionBtn=document.getElementById('notifyPermissionBtn');
+  ui.serverPushSwitch=document.getElementById('serverPushSwitch');
+  ui.serverPushStatusBox=document.getElementById('serverPushStatusBox');
+  ui.serverPushStatusTitle=document.getElementById('serverPushStatusTitle');
+  ui.serverPushStatusText=document.getElementById('serverPushStatusText');
+  ui.serverPushTestBtn=document.getElementById('serverPushTestBtn');
   ui.keepAliveSwitch=document.getElementById('keepAliveSwitch');
   ui.keepAliveStatusBox=document.getElementById('keepAliveStatusBox');
   ui.keepAliveStatusTitle=document.getElementById('keepAliveStatusTitle');
@@ -3151,15 +3177,275 @@ async function enablePushNotifications(){
   toast(result==='unsupported'?'当前浏览器不支持系统通知':'未获得通知权限');
   return false;
 }
+/* ---------- 服务器后台推送 ---------- */
+const PUSH_SERVER_URL='https://37nzyn57i111vg2jyju.traesite.cn';
+const PUSH_CLIENT_KEY='tongxin.push.clientId.v1';
+let pushClientIdCache='';
+let pushPublicKeyCache='';
+let pushSyncTimer=null;
+let pushSyncRunning=false;
+let pushSyncQueued=false;
+let pushSubscriptionReady=false;
+let pushLastPayload='';
+function isIosDevice(){
+  return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+}
+function serverPushSupported(){
+  return notificationSupported()&&'serviceWorker' in navigator&&'PushManager' in window&&!!window.isSecureContext;
+}
+function serverPushClientId(){
+  if(pushClientIdCache) return pushClientIdCache;
+  let id='';
+  try{id=localStorage.getItem(PUSH_CLIENT_KEY)||'';}catch(err){}
+  if(!/^[a-f0-9]{32,64}$/.test(id)){
+    if(window.crypto&&typeof window.crypto.getRandomValues==='function'){
+      const bytes=new Uint8Array(18);
+      window.crypto.getRandomValues(bytes);
+      id=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    }else{
+      id=(String(Date.now())+String(Math.random()).slice(2)+String(Math.random()).slice(2)).padEnd(32,'0').slice(0,36);
+    }
+    try{localStorage.setItem(PUSH_CLIENT_KEY,id);}catch(err){}
+  }
+  pushClientIdCache=id;
+  return id;
+}
+function pushKeyBytes(key){
+  const raw=String(key).replace(/-/g,'+').replace(/_/g,'/');
+  const padded=raw+'='.repeat((4-raw.length%4)%4);
+  const binary=atob(padded);
+  return Uint8Array.from(binary,ch=>ch.charCodeAt(0));
+}
+async function serverPushApi(path,body){
+  if(!PUSH_SERVER_URL) throw new Error('推送服务器尚未配置');
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),12000);
+  try{
+    const options={method:body===undefined?'GET':'POST',headers:{},cache:'no-store',credentials:'omit',signal:controller.signal};
+    if(body!==undefined){
+      options.headers['Content-Type']='application/json';
+      options.body=JSON.stringify(body);
+    }
+    const response=await fetch(PUSH_SERVER_URL+path,options);
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.ok===false){
+      const message=typeof data.error==='string'?data.error:(data.error&&data.error.message);
+      const error=new Error(message||('推送服务请求失败（'+response.status+'）'));
+      error.status=response.status;
+      throw error;
+    }
+    return data;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+function serverPushSettings(){
+  const chatEnabled=!!(state.auto.enabled&&state.auto.proactive);
+  const letterEnabled=!!state.letterCfg.proactive;
+  const now=Date.now();
+  const chatEvery=clamp(Number(state.auto.proactiveEvery)||180,30,86400);
+  const letterEvery=clamp(Number(state.letterCfg.proactiveEvery)||1800,1,86400);
+  return {
+    mjName:String(state.profile.mjName||'mj').slice(0,12),
+    chatEnabled,chatEvery,
+    letterEnabled,letterEvery,
+    chatNextAt:chatEnabled?(Number(state.auto.nextProactiveAt)||now+chatEvery*1000):0,
+    letterNextAt:letterEnabled?(Number(state.letterCfg.nextProactiveAt)||now+letterEvery*1000):0
+  };
+}
+function syncServerPushUI(){
+  if(!ui.serverPushSwitch||!state) return;
+  const supported=serverPushSupported();
+  const permission=notificationPermission();
+  const enabled=!!state.auto.serverPush;
+  ui.serverPushSwitch.setAttribute('aria-checked',enabled?'true':'false');
+  ui.serverPushSwitch.disabled=!supported;
+  ui.serverPushStatusBox.classList.toggle('is-on',enabled&&pushSubscriptionReady);
+  let title=enabled?'正在连接推送服务器':'服务器后台推送未开启';
+  let text=enabled?'正在同步订阅与通知时间，请保持网络连接。':'开启后会自动订阅，并可发送一条测试通知。';
+  if(!supported){
+    title=isIosDevice()?'请先把同心添加到主屏幕':'当前浏览器不支持服务器推送';
+    text=isIosDevice()?'在 Safari 中点击分享，选择「添加到主屏幕」，再从主屏幕打开同心后开启。':'请使用支持 Web Push 的新版浏览器，并确保通过 HTTPS 访问。';
+  }else if(permission==='denied'){
+    title='通知权限已被拒绝';
+    text='请在浏览器站点设置中允许通知，然后重新打开开关。';
+  }else if(enabled&&pushSubscriptionReady){
+    title='服务器后台推送已连接';
+    text='主动消息与主动来信到点时，即使页面在后台或已关闭，也会收到系统通知。';
+  }
+  ui.serverPushStatusTitle.textContent=title;
+  ui.serverPushStatusText.textContent=text;
+  ui.serverPushTestBtn.hidden=!(enabled&&pushSubscriptionReady&&permission==='granted');
+}
+async function syncServerPushSubscription(){
+  if(!state||!state.auto.serverPush||notificationPermission()!=='granted'||!serverPushSupported()) return false;
+  if(pushSyncRunning){pushSyncQueued=true;return false;}
+  pushSyncRunning=true;
+  try{
+    const registration=await navigator.serviceWorker.ready;
+    if(!pushPublicKeyCache){
+      const config=await serverPushApi('/api/push/config');
+      if(!config.publicKey) throw new Error('推送服务器未返回公钥');
+      pushPublicKeyCache=config.publicKey;
+    }
+    let subscription=await registration.pushManager.getSubscription();
+    if(!subscription){
+      subscription=await registration.pushManager.subscribe({
+        userVisibleOnly:true,
+        applicationServerKey:pushKeyBytes(pushPublicKeyCache)
+      });
+    }
+    const payload={clientId:serverPushClientId(),subscription:subscription.toJSON(),settings:serverPushSettings()};
+    const serialized=JSON.stringify(payload);
+    if(serialized!==pushLastPayload){
+      await serverPushApi('/api/push/subscribe',payload);
+      pushLastPayload=serialized;
+    }
+    pushSubscriptionReady=true;
+    syncServerPushUI();
+    return true;
+  }catch(err){
+    pushSubscriptionReady=false;
+    syncServerPushUI();
+    throw err;
+  }finally{
+    pushSyncRunning=false;
+    if(pushSyncQueued){
+      pushSyncQueued=false;
+      queueServerPushSync();
+    }
+  }
+}
+function queueServerPushSync(){
+  if(!state||!state.auto.serverPush) return;
+  clearTimeout(pushSyncTimer);
+  pushSyncTimer=setTimeout(()=>{syncServerPushSubscription().catch(()=>{});},700);
+}
+async function enableServerPush(){
+  if(!serverPushSupported()){
+    toast(isIosDevice()?'请先添加到主屏幕，再从主屏幕打开同心':'当前浏览器不支持服务器后台推送');
+    syncServerPushUI();
+    return false;
+  }
+  let permission=notificationPermission();
+  if(permission==='denied'){
+    toast('通知权限已被拒绝，请在站点设置中允许');
+    syncServerPushUI();
+    return false;
+  }
+  if(permission!=='granted') permission=await requestNotificationPermissionCompat();
+  if(permission!=='granted'){
+    state.auto.serverPush=false;
+    syncServerPushUI();
+    toast('未获得通知权限');
+    return false;
+  }
+  state.auto.serverPush=true;
+  pushSubscriptionReady=false;
+  syncServerPushUI();
+  try{
+    await syncServerPushSubscription();
+    scheduleSave();
+    toast('服务器后台推送已开启');
+    return true;
+  }catch(err){
+    state.auto.serverPush=false;
+    pushSubscriptionReady=false;
+    pushLastPayload='';
+    try{
+      const registration=await navigator.serviceWorker.getRegistration();
+      const subscription=registration&&await registration.pushManager.getSubscription();
+      if(subscription) await subscription.unsubscribe();
+    }catch(e){}
+    syncServerPushUI();
+    scheduleSave();
+    toast('推送服务器连接失败，请稍后重试');
+    return false;
+  }
+}
+async function disableServerPush(){
+  clearTimeout(pushSyncTimer);
+  pushSyncTimer=null;
+  state.auto.serverPush=false;
+  pushSubscriptionReady=false;
+  pushLastPayload='';
+  syncServerPushUI();
+  scheduleSave();
+  const clientId=serverPushClientId();
+  try{
+    const registration='serviceWorker' in navigator?await navigator.serviceWorker.getRegistration():null;
+    const subscription=registration&&await registration.pushManager.getSubscription();
+    if(subscription) await subscription.unsubscribe();
+  }catch(err){}
+  try{await serverPushApi('/api/push/unsubscribe',{clientId});}catch(err){}
+  toast('服务器后台推送已关闭');
+}
+async function sendServerPushTest(){
+  if(!state.auto.serverPush) return;
+  ui.serverPushTestBtn.disabled=true;
+  try{
+    await syncServerPushSubscription();
+    try{
+      await serverPushApi('/api/push/test',{clientId:serverPushClientId()});
+    }catch(err){
+      if(![404,410].includes(err.status)) throw err;
+      pushLastPayload='';
+      await syncServerPushSubscription();
+      await serverPushApi('/api/push/test',{clientId:serverPushClientId()});
+    }
+    toast('测试通知已发送，请查看系统通知');
+  }catch(err){
+    toast('测试通知发送失败，请检查网络后重试');
+  }finally{
+    ui.serverPushTestBtn.disabled=false;
+    syncServerPushUI();
+  }
+}
+function initServerPush(){
+  syncServerPushUI();
+  window.addEventListener('online',()=>{if(state&&state.auto.serverPush)queueServerPushSync();});
+  if(!state.auto.serverPush) return;
+  if(!serverPushSupported()||notificationPermission()!=='granted'){
+    state.auto.serverPush=false;
+    syncServerPushUI();
+    scheduleSave();
+    return;
+  }
+  queueServerPushSync();
+}
+function consumeServerPushOpen(){
+  const url=new URL(window.location.href);
+  const kind=url.searchParams.get('push');
+  if(!kind) return;
+  url.searchParams.delete('push');
+  try{history.replaceState(null,'',url.pathname+url.search+url.hash);}catch(err){}
+  if(kind==='letter') openLetters();
+  else if(kind==='chat') setPage('chat',true);
+}
+
 function pushSystemNotice(title,body){
   if(!state||!state.auto.notify||notificationPermission()!=='granted') return;
   const text=oneLine(body,120);
-  try{
-    const notice=new Notification(title,{body:text,tag:'tongxin-message'});
-    notice.onclick=()=>{ try{ window.focus(); }catch(err){} notice.close(); };
-  }catch(err){
-    try{ console.warn('同心：系统通知发送失败',err); }catch(e){}
+  const fallback=()=>{
+    try{
+      const notice=new Notification(title,{body:text,tag:'tongxin-message'});
+      notice.onclick=()=>{try{window.focus();}catch(err){}notice.close();};
+    }catch(err){
+      try{console.warn('同心：系统通知发送失败',err);}catch(e){}
+    }
+  };
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.getRegistration().then(registration=>{
+      if(!registration){fallback();return;}
+      return registration.showNotification(title,{
+        body:text,tag:'tongxin-message',
+        icon:'./icons/icon-192.png',badge:'./icons/icon-192.png',
+        data:{kind:'local',url:'./'}
+      }).catch(fallback);
+    }).catch(fallback);
+    return;
   }
+  fallback();
 }
 
 /* ---------- 后台保活 ---------- */
@@ -5306,7 +5592,9 @@ async function importBackup(){
     danger:true
   });
   if(!ok) return;
+  const hadServerPush=!!state.auto.serverPush;
   state=hydrate(data);
+  if(hadServerPush&&!state.auto.serverPush) await disableServerPush();
   closeAllOverlays();
   applyTheme();
   applyProfile();
@@ -5314,12 +5602,15 @@ async function importBackup(){
   renderChat({scroll:'bottom'});
   renderContent();
   renderSettings();
+  syncNotificationUI();
+  syncServerPushUI();
   updateEnvelopeBadge();
   renderLetters();
   initKeepAlive();
   currentPage='chat';
   setPage('chat',true);
   await persistNow();
+  if(state.auto.serverPush) queueServerPushSync();
   toast('备份已恢复',true);
 }
 
@@ -5331,6 +5622,7 @@ async function clearAllData(){
     danger:true
   });
   if(!ok) return;
+  if(state.auto.serverPush) await disableServerPush();
   state=freshState();
   closeAllOverlays();
   applyTheme();
@@ -5340,6 +5632,8 @@ async function clearAllData(){
   renderChat({scroll:'bottom'});
   renderContent();
   renderSettings();
+  syncNotificationUI();
+  syncServerPushUI();
   updateEnvelopeBadge();
   renderLetters();
   initKeepAlive();
@@ -5694,6 +5988,16 @@ function wireEvents(){
     }
   });
   ui.notifyPermissionBtn.addEventListener('click',()=>{ enablePushNotifications(); });
+  ui.serverPushSwitch.addEventListener('click',async()=>{
+    ui.serverPushSwitch.disabled=true;
+    try{
+      if(state.auto.serverPush) await disableServerPush();
+      else await enableServerPush();
+    }finally{
+      ui.serverPushSwitch.disabled=!serverPushSupported();
+    }
+  });
+  ui.serverPushTestBtn.addEventListener('click',sendServerPushTest);
   ui.keepAliveSwitch.addEventListener('click',()=>{ setKeepAlive(!state.auto.keepAlive); });
 
   /* 存储 */
@@ -5970,8 +6274,9 @@ async function init(){
   callSession=state.callSession||null;
   recoverCallSession();
   initKeepAlive();
+  initServerPush();
   setPage('chat',true);
-  setTimeout(tickTimers,320);
+  setTimeout(()=>{tickTimers();consumeServerPushOpen();},320);
   setInterval(tickTimers,480);
   setTimeout(()=>{ if(db) persistNow(); },1000);
 }

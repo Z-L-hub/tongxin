@@ -1,4 +1,4 @@
-const CACHE = 'tongxin-v2';
+const CACHE = 'tongxin-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -54,4 +54,45 @@ self.addEventListener('fetch', (event) => {
       return res;
     }))
   );
+});
+
+self.addEventListener('push', (event) => {
+  event.waitUntil((async () => {
+    let data = {};
+    try {
+      const raw = event.data ? event.data.text() : '';
+      data = raw ? JSON.parse(raw) : {};
+    } catch (err) {}
+    const kind = ['chat', 'letter', 'test'].includes(data.kind) ? data.kind : 'test';
+    const title = String(data.title || '同心').slice(0, 60);
+    const body = String(data.body || '你有新消息，点我查看').slice(0, 180);
+    let target = new URL(typeof data.url === 'string' ? data.url : './?push=' + kind, self.registration.scope);
+    if (target.origin !== self.location.origin) target = new URL('./', self.registration.scope);
+    await self.registration.showNotification(title, {
+      body,
+      tag: 'tongxin-server-' + kind,
+      icon: new URL('./icons/icon-192.png', self.registration.scope).href,
+      badge: new URL('./icons/icon-192.png', self.registration.scope).href,
+      data: { kind, url: target.href }
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  let target = new URL(typeof data.url === 'string' ? data.url : './', self.registration.scope);
+  if (target.origin !== self.location.origin) target = new URL('./', self.registration.scope);
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const existing = windows.find((client) => {
+      try { return new URL(client.url).origin === self.location.origin; } catch (err) { return false; }
+    });
+    if (existing) {
+      if ('navigate' in existing) await existing.navigate(target.href);
+      await existing.focus();
+      return;
+    }
+    await self.clients.openWindow(target.href);
+  })());
 });
