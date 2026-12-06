@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">同心</string>
+    <string name="channel_reminders_name">同心提醒</string>
+    <string name="channel_reminders_description">聊天、信件和回复提醒</string>
+    <string name="notification_chat_title">同心聊天</string>
+    <string name="notification_letter_title">同心信件</string>
+    <string name="notification_reply_chat_title">聊天回复</string>
+    <string name="notification_reply_letter_title">信件回复</string>
+    <string name="notification_test_title">同心测试通知</string>
+    <string name="notification_chat_body">记得来同心看看聊天。</string>
+    <string name="notification_letter_body">记得来同心看看信件。</string>
+    <string name="notification_reply_chat_body">你有新的聊天回复。</string>
+    <string name="notification_reply_letter_body">你有新的信件回复。</string>
+    <string name="notification_test_body">本地通知工作正常。</string>
+    <string name="toast_saved">已保存到 Downloads</string>
+    <string name="toast_save_failed">保存失败，请重试</string>
+    <string name="toast_test_sent">测试通知已发送</string>
+    <string name="toast_notifications_disabled">请先在系统设置中允许通知</string>
+    <string name="toast_external_unavailable">无法打开外部链接</string>
+</resources>

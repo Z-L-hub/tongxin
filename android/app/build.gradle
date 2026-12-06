@@ -1,0 +1,55 @@
+import java.util.Properties
+
+plugins {
+    id 'com.android.application'
+}
+
+def signingPropertiesFile = System.getenv("TONGXIN_SIGNING_PROPERTIES")?.with { new File(it) }
+def signingProperties = new Properties()
+if (signingPropertiesFile?.isFile()) {
+    signingPropertiesFile.withInputStream { signingProperties.load(it) }
+}
+def hasReleaseSigning = signingPropertiesFile?.isFile() &&
+        ["storeFile", "storePassword", "keyAlias", "keyPassword"].every {
+            signingProperties.getProperty(it)?.trim()
+        }
+
+android {
+    namespace 'cn.tongxin.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'cn.tongxin.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                def storeFileValue = new File(signingProperties.getProperty('storeFile'))
+                storeFile = storeFileValue.isAbsolute() ? storeFileValue :
+                        new File(signingPropertiesFile.parentFile, storeFileValue.path)
+                storePassword = signingProperties.getProperty('storePassword')
+                keyAlias = signingProperties.getProperty('keyAlias')
+                keyPassword = signingProperties.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

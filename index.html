@@ -1493,13 +1493,13 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
               </div>
               <button class="quiet-btn" id="notifyPermissionBtn" type="button">开启权限</button>
             </div>
-            <p class="notify-limit">页面通知依赖网页计时；页面完全关闭后无法继续运行。</p>
+            <p class="notify-limit" id="pageNotifyLimit">页面通知依赖网页计时；页面完全关闭后无法继续运行。</p>
           </div>
           <div class="auto-module">
             <div class="setting-row">
               <div class="setting-copy">
-                <span class="setting-name">服务器后台推送</span>
-                <span class="setting-desc">页面切后台或关闭后，主动消息与主动来信仍会通知你</span>
+                <span class="setting-name" id="serverPushRowTitle">服务器后台推送</span>
+                <span class="setting-desc" id="serverPushRowDesc">页面切后台或关闭后，主动消息与主动来信仍会通知你</span>
               </div>
               <div class="setting-control">
                 <button class="switch" id="serverPushSwitch" type="button" role="switch" aria-checked="false" aria-label="服务器后台推送"><span class="sr-only">服务器后台推送</span></button>
@@ -1512,7 +1512,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
               </div>
               <button class="quiet-btn" id="serverPushTestBtn" type="button" hidden>发送测试</button>
             </div>
-            <p class="notify-limit">需同时开启「主动消息」或「主动来信」。通知只提醒有新内容，点进去后由本机生成并显示真实内容；聊天文字不会上传到推送服务器。iPhone/iPad 需先添加到主屏幕。</p>
+            <p class="notify-limit" id="serverPushLimit">需同时开启「主动消息」或「主动来信」。通知只提醒有新内容，点进去后由本机生成并显示真实内容；聊天文字不会上传到推送服务器。iPhone/iPad 需先添加到主屏幕。</p>
           </div>
           <div class="auto-module">
             <div class="setting-row">
@@ -2777,6 +2777,7 @@ function setSaveText(text){
 }
 function scheduleSave(){
   setSaveText('正在保存…');
+  syncNativeSchedule();
   queueServerPushSync();
   clearTimeout(saveTimer);
   saveTimer=setTimeout(()=>{ persistNow(); },260);
@@ -2912,7 +2913,11 @@ function cacheUI(){
   ui.notifyStatusTitle=document.getElementById('notifyStatusTitle');
   ui.notifyStatusText=document.getElementById('notifyStatusText');
   ui.notifyPermissionBtn=document.getElementById('notifyPermissionBtn');
+  ui.pageNotifyLimit=document.getElementById('pageNotifyLimit');
   ui.serverPushSwitch=document.getElementById('serverPushSwitch');
+  ui.serverPushRowTitle=document.getElementById('serverPushRowTitle');
+  ui.serverPushRowDesc=document.getElementById('serverPushRowDesc');
+  ui.serverPushLimit=document.getElementById('serverPushLimit');
   ui.serverPushStatusBox=document.getElementById('serverPushStatusBox');
   ui.serverPushStatusTitle=document.getElementById('serverPushStatusTitle');
   ui.serverPushStatusText=document.getElementById('serverPushStatusText');
@@ -3099,10 +3104,31 @@ function syncProfileInputs(){
 }
 
 /* ---------- 系统通知 ---------- */
+function isNativeApp(){
+  return !!(window.TongxinNative&&typeof window.TongxinNative.syncSettings==='function');
+}
+function nearestNativeDue(items){
+  if(!Array.isArray(items)) return 0;
+  const dues=items.map(item=>Number(item&&item.due)||0).filter(due=>due>0);
+  return dues.length?Math.min.apply(null,dues):0;
+}
+function syncNativeSchedule(){
+  if(!state||!isNativeApp()) return;
+  try{
+    const payload=Object.assign({version:1,notifyEnabled:!!state.auto.notify},serverPushSettings(),{
+      replyChatAt:nearestNativeDue(state.chat.pending),
+      replyLetterAt:nearestNativeDue(state.letterCfg.pending)
+    });
+    window.TongxinNative.syncSettings(JSON.stringify(payload));
+  }catch(err){}
+}
 function notificationSupported(){
-  return typeof window.Notification!=='undefined';
+  return isNativeApp()||typeof window.Notification!=='undefined';
 }
 function notificationPermission(){
+  if(isNativeApp()){
+    try{return window.TongxinNative.areNotificationsEnabled()?'granted':'denied';}catch(err){return 'unsupported';}
+  }
   if(!notificationSupported()) return 'unsupported';
   try{ return Notification.permission; }catch(err){ return 'unsupported'; }
 }
@@ -3117,7 +3143,17 @@ function syncNotificationUI(){
   let title='系统通知尚未开启';
   let text='开启后，他的回复和定时来信会通过浏览器通知提醒你。';
   let button='';
-  if(!supported){
+  if(isNativeApp()){
+    ui.pageNotifyLimit.textContent='App 使用本地定时通知，不依赖 Google 服务；系统省电策略可能影响到达时间。';
+    if(permission==='granted'){
+      title=enabled?'App 本地通知已开启':'App 通知权限已允许';
+      text=enabled?'到点由 App 发送系统通知，点击后回到对应聊天或信箱。':'打开开关即可启用本地定时通知。';
+    }else{
+      title='App 系统通知未开启';
+      text='请在系统设置中允许「同心」通知，再回来重新检查。';
+      button='打开系统设置';
+    }
+  }else if(!supported){
     title='当前浏览器不支持系统通知';
     text='页面内的消息与来信提示仍会正常显示。';
   }else if(permission==='granted'){
@@ -3136,6 +3172,7 @@ function syncNotificationUI(){
   ui.notifyStatusText.textContent=text;
   ui.notifyPermissionBtn.textContent=button||'开启权限';
   ui.notifyPermissionBtn.hidden=!button;
+  if(isNativeApp()) syncServerPushUI();
 }
 function requestNotificationPermissionCompat(){
   return new Promise(resolve=>{
@@ -3152,6 +3189,19 @@ function requestNotificationPermissionCompat(){
   });
 }
 async function enablePushNotifications(){
+  if(isNativeApp()){
+    if(notificationPermission()!=='granted'){
+      try{window.TongxinNative.openNotificationSettings();}catch(err){}
+      syncNotificationUI();
+      toast('请在系统设置中允许同心通知');
+      return false;
+    }
+    state.auto.notify=true;
+    syncNotificationUI();
+    scheduleSave();
+    toast('App 本地通知已开启');
+    return true;
+  }
   const permission=notificationPermission();
   if(permission==='unsupported'){
     toast('当前浏览器不支持系统通知');
@@ -3193,7 +3243,7 @@ function isIosDevice(){
   return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 }
 function serverPushSupported(){
-  return notificationSupported()&&'serviceWorker' in navigator&&'PushManager' in window&&!!window.isSecureContext;
+  return !isNativeApp()&&notificationSupported()&&'serviceWorker' in navigator&&'PushManager' in window&&!!window.isSecureContext;
 }
 function serverPushClientId(){
   if(pushClientIdCache) return pushClientIdCache;
@@ -3257,6 +3307,21 @@ function serverPushSettings(){
 }
 function syncServerPushUI(){
   if(!ui.serverPushSwitch||!state) return;
+  if(isNativeApp()){
+    state.auto.serverPush=false;
+    const granted=notificationPermission()==='granted';
+    const active=granted&&state.auto.notify;
+    ui.serverPushSwitch.setAttribute('aria-checked','false');
+    ui.serverPushSwitch.disabled=true;
+    ui.serverPushStatusBox.classList.toggle('is-on',active);
+    ui.serverPushRowTitle.textContent='App 本地定时通知';
+    ui.serverPushRowDesc.textContent='由 App 调度主动消息、主动来信和待回复提醒';
+    ui.serverPushStatusTitle.textContent=active?'App 本地定时通知已启用':'App 本地定时通知';
+    ui.serverPushStatusText.textContent=active?'通知到点由 App 发送，不依赖 Google 服务。':'请先开启上方的消息通知，并允许 App 系统通知权限。';
+    ui.serverPushLimit.textContent='本地闹钟可能受手机管家和省电策略影响；点击通知后，真实消息仍由本机生成。';
+    ui.serverPushTestBtn.hidden=!granted;
+    return;
+  }
   const supported=serverPushSupported();
   const permission=notificationPermission();
   const enabled=!!state.auto.serverPush;
@@ -3335,7 +3400,7 @@ async function syncServerPushSubscription(){
   }
 }
 function queueServerPushSync(){
-  if(!state||!state.auto.serverPush) return;
+  if(isNativeApp()||!state||!state.auto.serverPush) return;
   clearTimeout(pushSyncTimer);
   pushSyncTimer=setTimeout(()=>{syncServerPushSubscription().catch(()=>{});},700);
 }
@@ -3403,6 +3468,12 @@ async function disableServerPush(){
   toast('服务器后台推送已关闭');
 }
 async function sendServerPushTest(){
+  if(isNativeApp()){
+    if(notificationPermission()!=='granted'){toast('请先允许同心系统通知');return;}
+    try{window.TongxinNative.showTestNotification();toast('测试通知已发送，请查看系统通知');}
+    catch(err){toast('测试通知发送失败');}
+    return;
+  }
   if(!state.auto.serverPush) return;
   ui.serverPushTestBtn.disabled=true;
   try{
@@ -3445,9 +3516,15 @@ function consumeServerPushOpen(){
   else if(kind==='chat') setPage('chat',true);
 }
 
-function pushSystemNotice(title,body){
+function pushSystemNotice(title,body,kind){
   if(!state||!state.auto.notify||notificationPermission()!=='granted') return;
   const text=oneLine(body,120);
+  if(isNativeApp()){
+    if(document.visibilityState==='hidden'){
+      try{window.TongxinNative.notifyNow(title,text,kind==='letter'?'letter':'chat');}catch(err){}
+    }
+    return;
+  }
   const fallback=()=>{
     try{
       const notice=new Notification(title,{body:text,tag:'tongxin-message'});
@@ -4436,7 +4513,7 @@ function makeMjLetter(refTitle,threadId){
   if(ui.lettersScreen&&ui.lettersScreen.classList.contains('show')) renderLetters();
   if(ui.letterDetailScreen&&ui.letterDetailScreen.classList.contains('show')&&String(currentThreadId)===String(letter.threadId)) openLetterDetail(letter.threadId);
   toast(state.profile.mjName+' 给你寄来了一封信');
-  pushSystemNotice('同心 · 新的来信',letter.title+'：'+oneLine(letter.body,60));
+  pushSystemNotice('同心 · 新的来信',letter.title+'：'+oneLine(letter.body,60),'letter');
   return letter;
 }
 
@@ -5591,6 +5668,20 @@ function exportBackup(){
       data:state
     };
     const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+    if(isNativeApp()){
+      const reader=new FileReader();
+      reader.onload=()=>{
+        try{
+          const result=String(reader.result||'');
+          const base64=result.slice(result.indexOf(',')+1);
+          const ok=window.TongxinNative.saveBase64(safeFileName(),'application/json',base64);
+          toast(ok?'备份文件已保存到下载目录':'导出失败，请稍后再试',!!ok);
+        }catch(err){toast('导出失败，请稍后再试');}
+      };
+      reader.onerror=()=>toast('导出失败，请稍后再试');
+      reader.readAsDataURL(blob);
+      return;
+    }
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');
     a.href=url;a.download=safeFileName();
@@ -6170,7 +6261,7 @@ function wireEvents(){
   document.addEventListener('keydown',handleEscape);
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden&&state) persistNow();
-    if(!document.hidden){ if(state) syncNotificationUI(); tickTimers(); }
+    if(!document.hidden){ if(state) syncNotificationUI(); tickTimers(); syncNativeSchedule(); }
   });
   window.addEventListener('pagehide',()=>{ if(state) persistNow(); });
 }
@@ -6311,6 +6402,7 @@ async function init(){
   recoverCallSession();
   initKeepAlive();
   initServerPush();
+  syncNativeSchedule();
   setPage('chat',true);
   setTimeout(()=>{tickTimers();consumeServerPushOpen();},320);
   setInterval(tickTimers,480);
