@@ -2540,7 +2540,7 @@ function hydrate(raw){
     };
   }):base.chat.messages;
   safe.chat.pending=Array.isArray(chatRaw.pending)?chatRaw.pending.filter(p=>p&&p.text&&Number(p.due)).map(p=>({
-    id:p.id||uid('p'),text:String(p.text),due:Number(p.due),patRoll:!!p.patRoll
+    id:p.id||uid('p'),text:String(p.text),stickerId:String(p.stickerId||''),due:Number(p.due),patRoll:!!p.patRoll
   })).sort((a,b)=>a.due-b.due):[];
   safe.chat.readAt=Number(chatRaw.readAt)||0;
 
@@ -3556,6 +3556,12 @@ function initKeepAlive(){
 function getSticker(id){
   return state.stickers.find(s=>s.id===id)||null;
 }
+const MJ_STICKER_CHANCE=.25;
+function pickRandomMjSticker(){
+  const items=state&&Array.isArray(state.stickers)?state.stickers:[];
+  if(!items.length||Math.random()>=MJ_STICKER_CHANCE) return null;
+  return items[randomInt(0,items.length-1)];
+}
 function stickerBody(sticker){
   if(!sticker) return '<span class="msg-sticker-missing">表情已删除</span>';
   if(sticker.kind==='image') return '<img class="msg-sticker-img" src="'+attr(sticker.value)+'" alt="'+attr(sticker.name||'表情')+'">';
@@ -3689,8 +3695,10 @@ function scheduleAutoReply(userText){
   const delayRaw=Number(state.auto.delay);
   const delaySeconds=Number.isFinite(delayRaw)&&delayRaw>=0?delayRaw:3;
   const base=Date.now()+delaySeconds*1000;
+  const sticker=pickRandomMjSticker();
+  const stickerIndex=sticker?randomInt(0,replies.length-1):-1;
   replies.forEach((text,i)=>{
-    state.chat.pending.push({id:uid('p'),text,due:base+i*1050,patRoll:i===replies.length-1});
+    state.chat.pending.push({id:uid('p'),text,stickerId:i===stickerIndex?sticker.id:'',due:base+i*1050,patRoll:i===replies.length-1});
   });
   state.chat.pending.sort((a,b)=>a.due-b.due);
   updateHeaderStatus();
@@ -3699,10 +3707,15 @@ function scheduleAutoReply(userText){
   scheduleSave();
 }
 
-function deliverMjMessage(text){
-  state.chat.messages.push({id:uid('m'),from:'mj',type:'text',text,ts:Date.now()});
+function deliverMjMessage(text,stickerId){
+  const sticker=stickerId?getSticker(stickerId):null;
+  const isSticker=!!sticker;
+  state.chat.messages.push({
+    id:uid('m'),from:'mj',type:isSticker?'sticker':'text',
+    text:isSticker?'':String(text||''),stickerId:isSticker?sticker.id:'',ts:Date.now()
+  });
   state.chat.readAt=Date.now();
-  pushSystemNotice('同心 · '+state.profile.mjName,text);
+  pushSystemNotice('同心 · '+state.profile.mjName,isSticker?'[表情] '+(sticker.name||'表情'):text);
   if(currentPage==='chat'){
     renderChat({scroll:'bottom'});
   }else if(ui.chatStream){
@@ -3799,7 +3812,7 @@ function tickTimers(){
 
   if(state.chat.pending.length&&state.chat.pending[0].due<=now){
     const item=state.chat.pending.shift();
-    deliverMjMessage(item.text);
+    deliverMjMessage(item.text,item.stickerId);
     if(item.patRoll&&maybeAutoMjPat()&&currentPage!=='chat') toast(state.profile.mjName+' 拍了拍你');
     changed=true;
   }
@@ -3809,12 +3822,13 @@ function tickTimers(){
       state.auto.nextProactiveAt=now+state.auto.proactiveEvery*1000;
       changed=true;
     }else if(now>=state.auto.nextProactiveAt){
+      const proactiveSticker=pickRandomMjSticker();
       const proactiveText=pickProactiveText();
       state.auto.nextProactiveAt=now+state.auto.proactiveEvery*1000;
       changed=true;
-      if(proactiveText){
-        deliverMjMessage(proactiveText);
-        if(currentPage!=='chat') toast(state.profile.mjName+' 主动发来一条消息');
+      if(proactiveText||proactiveSticker){
+        deliverMjMessage(proactiveText,proactiveSticker?proactiveSticker.id:'');
+        if(currentPage!=='chat') toast(state.profile.mjName+(proactiveSticker?' 主动发来一个表情':' 主动发来一条消息'));
       }
     }
   }else if(state.auto.nextProactiveAt){
