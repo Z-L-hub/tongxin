@@ -3287,6 +3287,19 @@ function pushKeyBytes(key){
   const binary=atob(padded);
   return Uint8Array.from(binary,ch=>ch.charCodeAt(0));
 }
+function pushDiagnostics(registration){
+  const parts=[];
+  try{parts.push('UA='+String(navigator.userAgent).slice(0,90));}catch(e){}
+  try{parts.push('secure='+!!window.isSecureContext);}catch(e){}
+  try{parts.push('proto='+location.protocol);}catch(e){}
+  try{parts.push('notifPerm='+(window.Notification?Notification.permission:'n/a'));}catch(e){}
+  try{
+    const pm=registration&&registration.pushManager;
+    parts.push('hasPM='+!!pm);
+    if(pm&&pm.supportedContentEncodings) parts.push('enc='+pm.supportedContentEncodings.join(','));
+  }catch(e){}
+  return parts.join(' | ');
+}
 async function serverPushApi(path,body){
   if(!PUSH_SERVER_URL) throw new Error('推送服务器尚未配置');
   const controller=new AbortController();
@@ -3393,16 +3406,19 @@ async function syncServerPushSubscription(){
       try{await subscription.unsubscribe();}catch(e){}
       subscription=null;
     }
+    let subErr=null;
     if(!subscription){
-      subscription=await registration.pushManager.subscribe(subOptions);
+      try{subscription=await registration.pushManager.subscribe(subOptions);}catch(e){subErr=e;}
       // 部分移动浏览器在推送服务不可用时会 resolve 为 null 而非抛错，稍等后重试一次
       if(!subscription){
         await new Promise(r=>setTimeout(r,800));
-        subscription=await registration.pushManager.subscribe(subOptions);
+        try{subscription=await registration.pushManager.subscribe(subOptions);}catch(e){subErr=subErr||e;}
       }
     }
     if(!subscription||!subscription.endpoint||typeof subscription.toJSON!=='function'){
-      throw new Error('浏览器未生成推送订阅：请确认已允许通知，关闭开关后重新开启；若仍失败，可能是当前浏览器的推送服务暂时不可用（部分手机需安装对应服务框架）');
+      const diag=pushDiagnostics(registration);
+      const raw=subErr?((subErr.name||'Error')+': '+String(subErr.message||subErr)):'subscribe() 返回空，未抛错';
+      throw new Error('浏览器未生成推送订阅。原始错误：'+raw+'。诊断：'+diag+'。请把整段截图发给开发者定位。');
     }
     pushSyncStage='保存订阅到同心服务器';
     const payload={clientId:serverPushClientId(),subscription:subscription.toJSON(),settings:serverPushSettings()};
@@ -3417,7 +3433,7 @@ async function syncServerPushSubscription(){
     return true;
   }catch(err){
     pushSubscriptionReady=false;
-    const message=String(err&&err.message||err||'未知错误').slice(0,220);
+    const message=String(err&&err.message||err||'未知错误').slice(0,700);
     pushSubscriptionError=(err&&err.name?err.name+': ':'')+message;
     syncServerPushUI();
     throw err;
