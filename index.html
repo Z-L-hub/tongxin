@@ -1682,6 +1682,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             <button class="ghost-btn" id="exportBackupBtn" type="button"><svg class="icon"><use href="#i-download"/></svg>导出备份</button>
             <button class="ghost-btn" id="importBackupBtn" type="button"><svg class="icon"><use href="#i-upload"/></svg>导入备份</button>
             <button class="ghost-btn" id="saveNowBtn" type="button"><svg class="icon"><use href="#i-check"/></svg>立即保存</button>
+            <button class="ghost-btn danger" id="clearChatBtn" type="button"><svg class="icon"><use href="#i-trash"/></svg>清空聊天</button>
             <button class="ghost-btn danger" id="clearDataBtn" type="button"><svg class="icon"><use href="#i-trash"/></svg>清空数据</button>
           </div>
           <p class="hint" id="storageModeHint">消息不设条数上限；备份文件包含聊天、信件、通话记录、字卡、表情和所有个人设置。</p>
@@ -6005,6 +6006,25 @@ async function importBackup(){
   toast('备份已恢复',true);
 }
 
+async function clearChatHistory(){
+  const ok=await confirmDialog({
+    title:'清空聊天记录？',
+    message:'只清空与他的聊天消息和待回复内容。\n信件、字卡、表情和设置都会保留，此操作无法撤回，建议先导出备份。',
+    confirmText:'清空聊天',
+    danger:true
+  });
+  if(!ok) return;
+  state.chat.messages=[];
+  state.chat.pending=[];
+  state.chat.readAt=Date.now();
+  setComposerQuote(null);
+  closeSheet();
+  renderChat({scroll:'bottom'});
+  renderSettings();
+  await persistNow();
+  toast('聊天记录已清空',true);
+}
+
 async function clearAllData(){
   const ok=await confirmDialog({
     title:'清空全部数据？',
@@ -6406,6 +6426,7 @@ function wireEvents(){
     toast('已保存到本机');
   });
   $('#clearDataBtn').addEventListener('click',clearAllData);
+  $('#clearChatBtn').addEventListener('click',clearChatHistory);
 
   /* 个人 */
   const bindNameInput=(input,key,fallback)=>{
