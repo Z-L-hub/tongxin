@@ -1198,9 +1198,8 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 /* ---------- 夜间模式：跟随系统深色，线条改为深色不反白 ---------- */
-@media (prefers-color-scheme: dark){
-  :root{
-    color-scheme:dark;
+/* ---------- 夜间模式（由页面内开关控制，见 设置→美化设置） ---------- */
+html[data-theme="dark"]{color-scheme:dark;
     --ink:#e8e8ee;
     --ink-soft:#c6c6d0;
     --muted:#a4a4b0;
@@ -1213,61 +1212,122 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
     --app-bg:#121218;
     --shadow:0 12px 40px rgba(0,0,0,.45);
     --bubble-his-bg:#26262f;
-    --bubble-his-color:#e8e8ee;
-  }
-  body{background:#0c0c10;color-scheme:dark}
-  body::before{background:linear-gradient(145deg,#14141a,#0c0c10 58%,#101016)}
-  #app{background:var(--app-bg)}
-  body[data-wallpaper] #app::before{background:linear-gradient(155deg,#16161d,#0f0f14 50%,#131319)}
-  body[data-wallpaper="custom"] #app::before{
-    background-image:linear-gradient(180deg,rgba(10,10,14,.8),rgba(12,12,17,.88)),var(--custom-wallpaper);
-    background-size:cover;background-position:center;
-  }
-  body[data-chatbg] .page-chat,body[data-chatbg] .chat-inner,body[data-chatbg] .chat-stream{background-color:#14141a}
-  body[data-chatbg="dot"] .chat-inner{background-image:radial-gradient(circle,rgba(150,160,190,.18) 1px,transparent 1.3px);background-size:8px 8px}
-  body[data-chatbg="custom"] .chat-inner{background-image:linear-gradient(180deg,rgba(12,12,17,.85),rgba(12,12,17,.9)),var(--custom-chat)}
-  .page-chat.active,.chat-inner,.chat-stream,.composer,
-  .select,.text-input,.number-input,.mood-row.editing,.mood-clear,.wallpaper-option,
-  .bubble-ctl input[type=color],.screen,.screen.sub-screen,.letter-screen,
-  .search-box,.letter-item:hover,.compose-paper,
-  .compose-field input:focus,.compose-field textarea:focus,.sheet,
-  .builtin-card-row,.builtin-card-toolbar,.form-block textarea,#bubbleCssInput,.group-tag,
-  .search-screen,.chat-search-input,.search-result,.confirm-box,
-  .ghost-btn:hover,.profile-name:focus,.action-btn:hover,.card-pick:hover,
-  .picker-sticker:hover,.pat-item:hover,.pat-icon-btn:hover,
-  .call-action .call-round.soft,.segmented button.active{background:var(--paper)}
-  .msg-sticker-img,.sticker-tile,.mood-row,.stat-cell,.profile-name,
-  .letter-item.unread,.compose-field input,.compose-field textarea,
-  .action-btn,.card-pick,.picker-sticker,.form-block,.manage-card,.pat-item,
-  .ghost-btn.danger,.action-btn.danger:hover{background:var(--soft)}
-  .msg-sticker-missing,.msg-image-img,.wallpaper-thumb{background:var(--soft-2)}
-  .avatar.mj{background:linear-gradient(145deg,#2c2c36,#22222b);color:#c9c9d4}
-  .tabbar{background:rgba(18,18,24,.92)}
-  .chat-header{background:rgba(20,20,26,.9)}
-  .composer-wrap{background:rgba(18,18,24,.94)}
-  body[data-chatbg="dot"] .chat-header{background:rgba(20,20,26,.88)}
-  body[data-chatbg="dot"] .composer-wrap{background:rgba(18,18,24,.93)}
-  body[data-chatbg="custom"] .chat-header{background:rgba(16,16,22,.78)}
-  body[data-chatbg="custom"] .composer-wrap{background:rgba(16,16,22,.85)}
-  .card{background:rgba(23,23,29,.94)}
-  .screen-head{background:rgba(20,20,26,.94)}
-  .call-float{background:rgba(22,22,28,.93)}
-  .letter-item{background:rgba(26,26,33,.9)}
-  .letter-paper{background:linear-gradient(rgba(24,24,31,.96),rgba(24,24,31,.96)),repeating-linear-gradient(0deg,rgba(200,200,220,.05) 0 1px,transparent 1px 27px)}
-  .letter-footer{background:linear-gradient(180deg,rgba(23,23,29,0),#17171d 24%)}
-  .quote-block{background:rgba(255,255,255,.08)}
-  .chip{background:rgba(32,32,40,.7)}
-  .ghost-btn{background:rgba(30,30,38,.62)}
-  .call-screen{background:radial-gradient(120% 90% at 50% 0%,rgba(var(--accent-rgb),.14),#14141a 58%)}
-  /* 夜间分割线/边框统一深色，避免出现白线条 */
-  .sticker-tile,.stat-cell,.action-btn,.form-block,.picker-sticker,.manage-card,
-  .card-pick,.mood-row,.builtin-card-row,.builtin-card-toolbar,.wallpaper-option,
-  .select,.text-input,.number-input,.search-box,.compose-paper,.group-tag,
-  .chat-search-input,.search-result,.letter-item,.chip,.ghost-btn,
-  .profile-name,.compose-field input,.compose-field textarea,.form-block textarea,
-  #bubbleCssInput,.pat-item{border-color:var(--line)}
-  .ghost-btn.danger{color:#e08a80;border-color:#54322f}
-}
+    --bubble-his-color:#e8e8ee;}
+html[data-theme="dark"] body{background:#0c0c10;color-scheme:dark}
+html[data-theme="dark"] body::before{background:linear-gradient(145deg,#14141a,#0c0c10 58%,#101016)}
+html[data-theme="dark"] #app{background:var(--app-bg)}
+html[data-theme="dark"] body[data-wallpaper] #app::before{background:linear-gradient(155deg,#16161d,#0f0f14 50%,#131319)}
+html[data-theme="dark"] body[data-wallpaper="custom"] #app::before{background-image:linear-gradient(180deg,rgba(10,10,14,.8),rgba(12,12,17,.88)),var(--custom-wallpaper);
+    background-size:cover;background-position:center;}
+html[data-theme="dark"] body[data-chatbg] .page-chat,
+html[data-theme="dark"] body[data-chatbg] .chat-inner,
+html[data-theme="dark"] body[data-chatbg] .chat-stream{background-color:#14141a}
+html[data-theme="dark"] body[data-chatbg="dot"] .chat-inner{background-image:radial-gradient(circle,rgba(150,160,190,.18) 1px,transparent 1.3px);background-size:8px 8px}
+html[data-theme="dark"] body[data-chatbg="custom"] .chat-inner{background-image:linear-gradient(180deg,rgba(12,12,17,.85),rgba(12,12,17,.9)),var(--custom-chat)}
+html[data-theme="dark"] .page-chat.active,
+html[data-theme="dark"] .chat-inner,
+html[data-theme="dark"] .chat-stream,
+html[data-theme="dark"] .composer,
+html[data-theme="dark"] .select,
+html[data-theme="dark"] .text-input,
+html[data-theme="dark"] .number-input,
+html[data-theme="dark"] .mood-row.editing,
+html[data-theme="dark"] .mood-clear,
+html[data-theme="dark"] .wallpaper-option,
+html[data-theme="dark"] .bubble-ctl input[type=color],
+html[data-theme="dark"] .screen,
+html[data-theme="dark"] .screen.sub-screen,
+html[data-theme="dark"] .letter-screen,
+html[data-theme="dark"] .search-box,
+html[data-theme="dark"] .letter-item:hover,
+html[data-theme="dark"] .compose-paper,
+html[data-theme="dark"] .compose-field input:focus,
+html[data-theme="dark"] .compose-field textarea:focus,
+html[data-theme="dark"] .sheet,
+html[data-theme="dark"] .builtin-card-row,
+html[data-theme="dark"] .builtin-card-toolbar,
+html[data-theme="dark"] .form-block textarea,
+html[data-theme="dark"] #bubbleCssInput,
+html[data-theme="dark"] .group-tag,
+html[data-theme="dark"] .search-screen,
+html[data-theme="dark"] .chat-search-input,
+html[data-theme="dark"] .search-result,
+html[data-theme="dark"] .confirm-box,
+html[data-theme="dark"] .ghost-btn:hover,
+html[data-theme="dark"] .profile-name:focus,
+html[data-theme="dark"] .action-btn:hover,
+html[data-theme="dark"] .card-pick:hover,
+html[data-theme="dark"] .picker-sticker:hover,
+html[data-theme="dark"] .pat-item:hover,
+html[data-theme="dark"] .pat-icon-btn:hover,
+html[data-theme="dark"] .call-action .call-round.soft,
+html[data-theme="dark"] .segmented button.active{background:var(--paper)}
+html[data-theme="dark"] .msg-sticker-img,
+html[data-theme="dark"] .sticker-tile,
+html[data-theme="dark"] .mood-row,
+html[data-theme="dark"] .stat-cell,
+html[data-theme="dark"] .profile-name,
+html[data-theme="dark"] .letter-item.unread,
+html[data-theme="dark"] .compose-field input,
+html[data-theme="dark"] .compose-field textarea,
+html[data-theme="dark"] .action-btn,
+html[data-theme="dark"] .card-pick,
+html[data-theme="dark"] .picker-sticker,
+html[data-theme="dark"] .form-block,
+html[data-theme="dark"] .manage-card,
+html[data-theme="dark"] .pat-item,
+html[data-theme="dark"] .ghost-btn.danger,
+html[data-theme="dark"] .action-btn.danger:hover{background:var(--soft)}
+html[data-theme="dark"] .msg-sticker-missing,
+html[data-theme="dark"] .msg-image-img,
+html[data-theme="dark"] .wallpaper-thumb{background:var(--soft-2)}
+html[data-theme="dark"] .avatar.mj{background:linear-gradient(145deg,#2c2c36,#22222b);color:#c9c9d4}
+html[data-theme="dark"] .tabbar{background:rgba(18,18,24,.92)}
+html[data-theme="dark"] .chat-header{background:rgba(20,20,26,.9)}
+html[data-theme="dark"] .composer-wrap{background:rgba(18,18,24,.94)}
+html[data-theme="dark"] body[data-chatbg="dot"] .chat-header{background:rgba(20,20,26,.88)}
+html[data-theme="dark"] body[data-chatbg="dot"] .composer-wrap{background:rgba(18,18,24,.93)}
+html[data-theme="dark"] body[data-chatbg="custom"] .chat-header{background:rgba(16,16,22,.78)}
+html[data-theme="dark"] body[data-chatbg="custom"] .composer-wrap{background:rgba(16,16,22,.85)}
+html[data-theme="dark"] .card{background:rgba(23,23,29,.94)}
+html[data-theme="dark"] .screen-head{background:rgba(20,20,26,.94)}
+html[data-theme="dark"] .call-float{background:rgba(22,22,28,.93)}
+html[data-theme="dark"] .letter-item{background:rgba(26,26,33,.9)}
+html[data-theme="dark"] .letter-paper{background:linear-gradient(rgba(24,24,31,.96),rgba(24,24,31,.96)),repeating-linear-gradient(0deg,rgba(200,200,220,.05) 0 1px,transparent 1px 27px)}
+html[data-theme="dark"] .letter-footer{background:linear-gradient(180deg,rgba(23,23,29,0),#17171d 24%)}
+html[data-theme="dark"] .quote-block{background:rgba(255,255,255,.08)}
+html[data-theme="dark"] .chip{background:rgba(32,32,40,.7)}
+html[data-theme="dark"] .ghost-btn{background:rgba(30,30,38,.62)}
+html[data-theme="dark"] .call-screen{background:radial-gradient(120% 90% at 50% 0%,rgba(var(--accent-rgb),.14),#14141a 58%)}
+html[data-theme="dark"] .sticker-tile,
+html[data-theme="dark"] .stat-cell,
+html[data-theme="dark"] .action-btn,
+html[data-theme="dark"] .form-block,
+html[data-theme="dark"] .picker-sticker,
+html[data-theme="dark"] .manage-card,
+html[data-theme="dark"] .card-pick,
+html[data-theme="dark"] .mood-row,
+html[data-theme="dark"] .builtin-card-row,
+html[data-theme="dark"] .builtin-card-toolbar,
+html[data-theme="dark"] .wallpaper-option,
+html[data-theme="dark"] .select,
+html[data-theme="dark"] .text-input,
+html[data-theme="dark"] .number-input,
+html[data-theme="dark"] .search-box,
+html[data-theme="dark"] .compose-paper,
+html[data-theme="dark"] .group-tag,
+html[data-theme="dark"] .chat-search-input,
+html[data-theme="dark"] .search-result,
+html[data-theme="dark"] .letter-item,
+html[data-theme="dark"] .chip,
+html[data-theme="dark"] .ghost-btn,
+html[data-theme="dark"] .profile-name,
+html[data-theme="dark"] .compose-field input,
+html[data-theme="dark"] .compose-field textarea,
+html[data-theme="dark"] .form-block textarea,
+html[data-theme="dark"] #bubbleCssInput,
+html[data-theme="dark"] .pat-item{border-color:var(--line)}
+html[data-theme="dark"] .ghost-btn.danger{color:#e08a80;border-color:#54322f}
 </style>
 </head>
 <body data-wallpaper="warm" data-chatbg="white">
@@ -1338,6 +1398,7 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
             <textarea id="messageInput" rows="1" placeholder="写点什么…" aria-label="输入消息"></textarea>
             <button class="mini-icon tool-icon" id="openCallBtn" type="button" aria-label="打电话"><svg class="icon"><use href="#i-phone"/></svg></button>
             <button class="mini-icon tool-icon" id="openStickersBtn" type="button" aria-label="表情包"><svg class="icon"><use href="#i-smile"/></svg></button>
+            <button class="mini-icon tool-icon" id="mjCardBtn" type="button" aria-label="让他发字卡" title="让他发字卡"><svg class="icon"><use href="#i-cards"/></svg></button>
             <button class="mini-icon tool-icon" id="sendImageBtn" type="button" aria-label="发图片"><svg class="icon"><use href="#i-image"/></svg></button>
             <button class="send-btn" id="sendBtn" type="button" aria-label="发送">
               <svg class="icon"><use href="#i-send"/></svg>
@@ -1757,6 +1818,17 @@ mark{background:rgba(var(--accent-rgb),.16);color:var(--accent);border-radius:2p
                 <button type="button" data-weight="1.5">细</button>
                 <button type="button" data-weight="1.7">中</button>
                 <button type="button" data-weight="2">粗</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-name">夜间模式</span>
+                <span class="setting-desc">深色配色，分割线不再发白</span>
+              </div>
+              <div class="segmented" id="darkModeSegmented" role="group" aria-label="夜间模式">
+                <button type="button" data-dark="auto">跟随系统</button>
+                <button type="button" data-dark="light">浅色</button>
+                <button type="button" data-dark="dark">深色</button>
               </div>
             </div>
             <div class="setting-row" style="display:block;padding-top:9px">
@@ -2541,6 +2613,7 @@ function freshState(){
     },
     theme:{
       accent:DEFAULT_ACCENT,icon:DEFAULT_ICON,iconWeight:1.7,
+      darkMode:'auto',
       wallpaper:'white',chatBg:'white',
       bubblePreset:'classic',bubbleHisBg:'',bubbleMyBg:'',bubbleRadius:'',bubbleCustomCss:'',
       mainFont:12,chatFont:12.5,
@@ -2608,6 +2681,7 @@ function hydrate(raw){
   safe.theme.accent=/^#[0-9a-f]{6}$/i.test(safe.theme.accent)&&!isForbiddenThemeColor(safe.theme.accent)?safe.theme.accent:base.theme.accent;
   safe.theme.icon=/^#[0-9a-f]{6}$/i.test(safe.theme.icon)&&!isForbiddenThemeColor(safe.theme.icon)?safe.theme.icon:base.theme.icon;
   if(storedVersion<4&&src.theme&&src.theme.wallpaper==='warm'&&isPinkish(src.theme.accent||'')) safe.theme.wallpaper='white';
+  safe.theme.darkMode=['auto','light','dark'].includes(safe.theme.darkMode)?safe.theme.darkMode:'auto';
   safe.theme.iconWeight=[1.5,1.7,2].includes(Number(safe.theme.iconWeight))?Number(safe.theme.iconWeight):1.7;
   safe.theme.wallpaper=WALLPAPERS.some(w=>w.id===safe.theme.wallpaper)?safe.theme.wallpaper:'white';
   safe.theme.chatBg=CHAT_BACKGROUNDS.some(w=>w.id===safe.theme.chatBg)?safe.theme.chatBg:'white';
@@ -3105,7 +3179,23 @@ function resolveBubble(){ return getBubbleValues(state.theme.bubblePreset); }
 function sanitizeBubbleCss(value){
   return String(value==null?'':value).replace(/<\/?style/gi,'').replace(/<\/?script/gi,'').slice(0,8000);
 }
+const DARK_QUERY=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+function resolveDarkMode(){
+  const mode=state&&state.theme?state.theme.darkMode:'auto';
+  if(mode==='dark') return true;
+  if(mode==='light') return false;
+  return !!(DARK_QUERY&&DARK_QUERY.matches);
+}
+function applyDarkMode(){
+  document.documentElement.dataset.theme=resolveDarkMode()?'dark':'light';
+}
+if(DARK_QUERY){
+  const onSystemSchemeChange=()=>{ if((state.theme.darkMode||'auto')==='auto') applyTheme(); };
+  if(DARK_QUERY.addEventListener) DARK_QUERY.addEventListener('change',onSystemSchemeChange);
+  else if(DARK_QUERY.addListener) DARK_QUERY.addListener(onSystemSchemeChange);
+}
 function applyTheme(){
+  applyDarkMode();
   const t=state.theme;
   const root=document.documentElement;
   const accent=readableTone(t.accent,4.0);
@@ -3134,8 +3224,9 @@ function applyTheme(){
     ui.app.style.removeProperty('--custom-chat');
   }
   const bv=resolveBubble();
-  root.style.setProperty('--bubble-his-bg',bv.hisBg);
-  root.style.setProperty('--bubble-his-color',bv.hisColor);
+  const darkNow=resolveDarkMode()&&t.bubblePreset!=='custom';
+  root.style.setProperty('--bubble-his-bg',darkNow?'#26262f':bv.hisBg);
+  root.style.setProperty('--bubble-his-color',darkNow?'#e8e8ee':bv.hisColor);
   root.style.setProperty('--bubble-his-radius',bv.hisRadius);
   root.style.setProperty('--bubble-my-bg',bv.myBg);
   root.style.setProperty('--bubble-my-color',bv.myColor);
@@ -3946,6 +4037,24 @@ function scheduleAutoReply(userText){
   scheduleSave();
 }
 
+function triggerMjCard(){
+  const source=mergedTextPool(BUILTIN_CARDS);
+  if(!source.length){
+    toast(state.cards.useBuiltin===false?'内置字卡已关闭，先在字卡设置里添加一些':'还没有可用的字卡，先去字卡设置里添加');
+    return;
+  }
+  const text=source[randomInt(0,source.length-1)];
+  const delayRaw=Number(state.auto.delay);
+  const delay=Number.isFinite(delayRaw)?Math.max(0,Math.min(delayRaw,10)):1;
+  const lastDue=state.chat.pending.length?state.chat.pending[state.chat.pending.length-1].due:0;
+  const due=Math.max(Date.now()+delay*1000,lastDue+300);
+  state.chat.pending.push({id:uid('p'),text,stickerId:'',due,patRoll:false});
+  state.chat.pending.sort((a,b)=>a.due-b.due);
+  updateHeaderStatus();
+  if(currentPage==='chat') renderChat({scroll:'bottom'});
+  scheduleSave();
+}
+
 function deliverMjMessage(text,stickerId){
   const sticker=stickerId?getSticker(stickerId):null;
   const isSticker=!!sticker;
@@ -4503,6 +4612,12 @@ function renderSettings(){
   $$('button',ui.iconWeightSegmented).forEach(btn=>{
     btn.classList.toggle('active',Number(btn.dataset.weight)===Number(state.theme.iconWeight));
     btn.setAttribute('aria-pressed',Number(btn.dataset.weight)===Number(state.theme.iconWeight)?'true':'false');
+  });
+  const darkSeg=document.getElementById('darkModeSegmented');
+  if(darkSeg) $$('button',darkSeg).forEach(btn=>{
+    const on=(btn.dataset.dark||'auto')===(state.theme.darkMode||'auto');
+    btn.classList.toggle('active',on);
+    btn.setAttribute('aria-pressed',on?'true':'false');
   });
   renderWallpaperGrid();
   renderChatBgGrid();
@@ -6122,6 +6237,8 @@ function wireEvents(){
   ui.openLettersBtn.addEventListener('click',openLetters);
   ui.openCallBtn.addEventListener('click',startOutgoingCall);
   ui.openStickersBtn.addEventListener('click',openStickerPicker);
+  const mjCardBtn=document.getElementById('mjCardBtn');
+  if(mjCardBtn) mjCardBtn.addEventListener('click',triggerMjCard);
   const sendImageBtn=document.getElementById('sendImageBtn');
   if(sendImageBtn) sendImageBtn.addEventListener('click',pickAndSendImage);
   ui.chatStream.addEventListener('click',e=>{
@@ -6473,6 +6590,15 @@ function wireEvents(){
     renderSettings();
     scheduleSave();
   }));
+  const darkSegEl=document.getElementById('darkModeSegmented');
+  if(darkSegEl) darkSegEl.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-dark]');
+    if(!btn) return;
+    state.theme.darkMode=btn.dataset.dark||'auto';
+    applyTheme();
+    renderSettings();
+    scheduleSave();
+  });
   ui.wallpaperGrid.addEventListener('click',async e=>{
     const btn=e.target.closest('[data-wallpaper]');
     if(!btn) return;
