@@ -1077,6 +1077,9 @@ input[type="range"]::-moz-range-thumb{
 .manage-group-head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
 .manage-group-head b{font-size:10.5px;font-weight:600;color:var(--ink-soft)}
 .manage-group-head span{font-size:8.5px;color:var(--faint)}
+.manage-group-head .group-del{margin-left:auto;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;color:var(--faint);border:1px solid var(--line);background:var(--soft)}
+.manage-group-head .group-del .icon{width:12px;height:12px}
+.manage-group-head .group-del:active{color:#c0554e;border-color:#eed6d1}
 .manage-cards{display:flex;flex-direction:column;gap:5px}
 .manage-card{
   display:flex;align-items:flex-start;gap:7px;padding:7px 8px;border-radius:7px;
@@ -5613,7 +5616,8 @@ function manageCardsBody(selectedGroup){
   }).join('');
   const lists=groups.map(g=>{
     const items=state.cards.items.filter(i=>i.group===g.id);
-    return '<div class="manage-group"><div class="manage-group-head"><b>'+esc(g.name)+'</b><span>'+items.length+' 条</span></div>'+
+    return '<div class="manage-group"><div class="manage-group-head"><b>'+esc(g.name)+'</b><span>'+items.length+' 条</span>'+
+      '<button class="group-del" type="button" data-del-group="'+attr(g.id)+'" aria-label="删除分组 '+attr(g.name)+'"><svg class="icon"><use href="#i-trash"/></svg></button></div>'+
       '<div class="manage-cards">'+(items.length?items.map(i=>{
         if(i.id===cardEditingId){
           return '<div class="manage-card editing" data-card-id="'+attr(i.id)+'">'+
@@ -5716,6 +5720,30 @@ function openCardManager(selectedGroup){
           return;
         }
         if(e.target.closest('[data-cancel-edit]')){ cardEditingId=''; openCardManager(selectedGroup); return; }
+        const delGroup=e.target.closest('[data-del-group]');
+        if(delGroup){
+          const gid=delGroup.dataset.delGroup;
+          const group=state.cards.groups.find(g=>g.id===gid);
+          if(!group) return;
+          if(state.cards.groups.length<=1){ toast('至少要保留一个分组'); return; }
+          const count=state.cards.items.filter(i=>i.group===gid).length;
+          const ok=await confirmDialog({
+            title:'删除分组「'+group.name+'」？',
+            message:count?'这个分组里的 '+count+' 张字卡会一起删除，操作无法撤回。':'这个分组里还没有字卡，删除后无法恢复。',
+            confirmText:'删除分组',
+            danger:true
+          });
+          if(!ok) return;
+          state.cards.groups=state.cards.groups.filter(g=>g.id!==gid);
+          state.cards.items=state.cards.items.filter(i=>i.group!==gid);
+          cardEditingId='';
+          scheduleSave();
+          renderContent();
+          renderStorageStats();
+          openCardManager(state.cards.groups[0]?state.cards.groups[0].id:'');
+          toast('分组已删除');
+          return;
+        }
         const del=e.target.closest('[data-del-card]');
         if(!del) return;
         state.cards.items=state.cards.items.filter(i=>i.id!==del.dataset.delCard);
