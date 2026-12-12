@@ -1418,7 +1418,12 @@ html[data-theme="dark"] .ghost-btn.danger{color:#e08a80;border-color:#54322f}
 .together-screen.chat-mode .tg-feed{display:flex}
 .together-screen.chat-mode .tg-stage{opacity:.14;filter:blur(2px);pointer-events:none}
 .tg-feed-list{flex:1;min-height:0;overflow-y:auto;padding:10px 17px 8px;display:flex;flex-direction:column;gap:7px}
-.tg-msg{max-width:76%;padding:8px 11px;border-radius:12px;font-size:10.5px;line-height:1.6;background:#fff;border:1px solid rgba(120,120,130,.13);word-break:break-word}
+.tg-row{display:flex;align-items:flex-end;gap:6px;width:100%}
+.tg-row.me{flex-direction:row-reverse}
+.tg-ava{flex:none;display:flex}
+.tg-ava .avatar{width:24px;height:24px;font-size:8px;border:0}
+.tg-time{align-self:center;font-size:8px;color:var(--faint);margin:5px 0 1px;letter-spacing:.04em}
+.tg-msg{max-width:calc(100% - 64px);padding:8px 11px;border-radius:12px;font-size:10.5px;line-height:1.6;background:#fff;border:1px solid rgba(120,120,130,.13);word-break:break-word}
 .tg-msg.me{align-self:flex-end;background:rgba(var(--accent-rgb),.08);border-color:rgba(var(--accent-rgb),.22)}
 .tg-msg img{width:96px;max-width:60vw;border-radius:10px;display:block}
 .tg-msg .st-emoji{font-size:30px;line-height:1.25}
@@ -1434,12 +1439,16 @@ html[data-theme="dark"] .ghost-btn.danger{color:#e08a80;border-color:#54322f}
 
 /* 悬浮小窗播放器 */
 .music-mini{
-  position:absolute;left:12px;right:12px;bottom:calc(var(--nav-h) + 10px);z-index:205;pointer-events:auto;
+  position:absolute;left:12px;bottom:calc(var(--nav-h) + 10px);z-index:205;pointer-events:auto;
   display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:15px;
+  width:264px;max-width:calc(100% - 24px);
+  touch-action:none;cursor:grab;
   background:rgba(255,255,255,.93);border:1px solid rgba(120,120,130,.16);
   box-shadow:0 10px 26px rgba(28,28,38,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   animation:screenIn .22s cubic-bezier(.2,.75,.2,1) both;
 }
+.music-mini.dragging{cursor:grabbing;box-shadow:0 18px 38px rgba(28,28,38,.24);transition:none}
+.music-mini.dragging *{pointer-events:none}
 .music-mini[hidden]{display:none}
 .mm-disc{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;color:#e9e9ef;background:radial-gradient(circle at 50% 38%,#3a3a45,#101016);animation:vinylSpin 9s linear infinite;animation-play-state:paused}
 .mm-disc.spinning{animation-play-state:running}
@@ -2901,6 +2910,8 @@ function freshState(){
       mode:'order',
       listen:'solo',
       mini:false,
+      miniPos:null,
+      nextCommentAt:0,
       comments:[]
     }
   };
@@ -3139,6 +3150,9 @@ function hydrate(raw){
     mode:['loop','order','shuffle'].includes(srcMusic.mode)?srcMusic.mode:'order',
     listen:srcMusic.listen==='together'?'together':'solo',
     mini:srcMusic.mini===true,
+    miniPos:(srcMusic.miniPos&&Number.isFinite(Number(srcMusic.miniPos.x))&&Number.isFinite(Number(srcMusic.miniPos.y)))
+      ?{x:Number(srcMusic.miniPos.x),y:Number(srcMusic.miniPos.y)}:null,
+    nextCommentAt:Number(srcMusic.nextCommentAt)||0,
     comments:Array.isArray(srcMusic.comments)?srcMusic.comments.filter(c=>c&&c.ts).map(c=>({
       id:String(c.id||uid('mc')),
       from:c.from==='me'?'me':'mj',
@@ -7238,7 +7252,6 @@ let musicBlobUrls={};
 let musicTicker=0;
 let musicSeekDrag=false;
 let musicErrorAt=0;
-let togetherNextAt=0;
 let tgFeedOpen=false;
 
 function musicState(){
@@ -7408,18 +7421,30 @@ function renderTogetherFeed(){
   const list=$('#tgFeedList');
   if(!list) return;
   const items=musicState().comments;
-  let html='';
-  if(!items.length) html='<div class="tg-empty">一起听的时候，说点什么吧</div>';
-  else html=items.map(c=>{
-    let inner='';
+  if(!items.length){
+    list.innerHTML='<div class="tg-empty">一起听的时候，说点什么吧</div>';
+    return;
+  }
+  let lastTs=0;
+  list.innerHTML=items.map(c=>{
+    const isMe=c.from==='me';
+    const showTime=c.ts-lastTs>5*60*1000;
+    lastTs=c.ts;
+    const d=new Date(c.ts);
+    const clock=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    let body='';
     if(c.kind==='sticker'){
       const st=getSticker(c.stickerId);
-      if(st&&st.kind==='image') inner='<img src="'+attr(st.value)+'" alt="">';
-      else inner='<span class="st-emoji">'+esc(st?st.value:(c.text||'🙂'))+'</span>';
-    }else inner=esc(c.text);
-    return '<div class="tg-msg '+(c.from==='me'?'me':'mj')+'">'+inner+'</div>';
+      if(st&&st.kind==='image') body='<img src="'+attr(st.value)+'" alt="">';
+      else body='<span class="st-emoji">'+esc(st?st.value:(c.text||'🙂'))+'</span>';
+    }else body=esc(c.text).replace(/\n/g,'<br>');
+    return (showTime?'<div class="tg-time">'+clock+'</div>':'')+
+      '<div class="tg-row '+(isMe?'me':'mj')+'">'+
+        (isMe?'':'<span class="tg-ava">'+avatarMarkup('mj')+'</span>')+
+        '<div class="tg-msg '+(isMe?'me':'mj')+'">'+body+'</div>'+
+        (isMe?'<span class="tg-ava">'+avatarMarkup('self')+'</span>':'')+
+      '</div>';
   }).join('');
-  list.innerHTML=html;
   list.scrollTop=list.scrollHeight;
 }
 function addTogetherComment(from,kind,text,stickerId){
@@ -7435,25 +7460,35 @@ function addTogetherComment(from,kind,text,stickerId){
 }
 function pushMjTogetherComment(){
   const stickers=state.stickers.filter(s=>s.owner==='mj');
+  let kind='text',text='',stickerId='';
   if(stickers.length&&Math.random()<0.3){
     const st=stickers[randomInt(0,stickers.length-1)];
-    addTogetherComment('mj','sticker',st.kind==='emoji'?st.value:'',st.id);
-    return;
+    kind='sticker';
+    stickerId=st.id;
+    text=st.kind==='emoji'?st.value:'[表情]';
+  }else{
+    const pool=mergedTextPool(BUILTIN_CARDS);
+    text=pool.length?pool[randomInt(0,pool.length-1)]:'（安静地听着这首歌）';
   }
-  const pool=mergedTextPool(BUILTIN_CARDS);
-  addTogetherComment('mj','text',pool.length?pool[randomInt(0,pool.length-1)]:'（安静地听着这首歌）','');
+  addTogetherComment('mj',kind,text,stickerId);
+  if(document.visibilityState==='hidden') pushSystemNotice('同心 · 一起听',text,'chat');
+}
+function nextTogetherDelay(){ return 28000+Math.random()*47000; }
+function processTogetherTimers(now){
+  const m=musicState();
+  if(m.listen!=='together') return;
+  if(!m.nextCommentAt){ m.nextCommentAt=now+nextTogetherDelay(); return; }
+  if(now-m.nextCommentAt>24*3600*1000){ m.nextCommentAt=now+nextTogetherDelay(); return; }
+  let guard=0;
+  while(now>=m.nextCommentAt&&guard<3){
+    pushMjTogetherComment();
+    m.nextCommentAt=Math.max(now,m.nextCommentAt)+nextTogetherDelay();
+    guard++;
+  }
 }
 function startTogetherTicker(){
   if(musicTicker) return;
-  musicTicker=setInterval(()=>{
-    const m=musicState();
-    const screen=$('#togetherScreen');
-    if(m.listen!=='together'||!screen||!screen.classList.contains('show')) return;
-    if(!musicAudio||musicAudio.paused) return;
-    if(Date.now()<togetherNextAt) return;
-    togetherNextAt=Date.now()+18000+Math.random()*17000;
-    pushMjTogetherComment();
-  },1200);
+  musicTicker=setInterval(()=>processTogetherTimers(Date.now()),1000);
 }
 function openTogetherScreen(){
   const m=musicState();
@@ -7463,7 +7498,7 @@ function openTogetherScreen(){
   if(ms) ms.classList.remove('show');
   hideMusicMini();
   if(tg) tg.classList.add('show');
-  togetherNextAt=Date.now()+4000+Math.random()*5000;
+  m.nextCommentAt=Date.now()+5000+Math.random()*5000;
   renderTogetherBubbles();
   renderTogetherFeed();
   paintMusic();
@@ -7504,7 +7539,77 @@ function showMusicMini(){
   const el=$('#musicMini');
   if(!el) return;
   el.hidden=false;
+  restoreMiniPos();
   paintMusic();
+}
+function placeMusicMini(x,y){
+  const el=$('#musicMini');
+  const root=document.getElementById('overlayRoot');
+  if(!el||!root) return;
+  const rect=root.getBoundingClientRect();
+  const w=el.offsetWidth||240;
+  const h=el.offsetHeight||48;
+  const maxX=Math.max(8,rect.width-w-8);
+  const maxY=Math.max(8,rect.height-h-8);
+  el.style.left=Math.max(8,Math.min(x,maxX))+'px';
+  el.style.top=Math.max(8,Math.min(y,maxY))+'px';
+  el.style.right='auto';
+  el.style.bottom='auto';
+}
+function restoreMiniPos(){
+  const el=$('#musicMini');
+  const root=document.getElementById('overlayRoot');
+  if(!el||!root) return;
+  const rect=root.getBoundingClientRect();
+  const pos=musicState().miniPos;
+  if(pos){
+    placeMusicMini(pos.x,pos.y);
+    return;
+  }
+  const navH=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h'))||62;
+  placeMusicMini(12,rect.height-(el.offsetHeight||48)-(navH+10));
+}
+function bindMiniDrag(){
+  const el=$('#musicMini');
+  if(!el) return;
+  let drag=null;
+  let moved=false;
+  el.addEventListener('click',e=>{
+    if(!moved) return;
+    moved=false;
+    e.stopPropagation();
+    e.preventDefault();
+  },true);
+  el.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0) return;
+    const rect=el.getBoundingClientRect();
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top};
+    moved=false;
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!drag||e.pointerId!==drag.id) return;
+    const dx=e.clientX-drag.x;
+    const dy=e.clientY-drag.y;
+    if(!moved&&Math.abs(dx)+Math.abs(dy)<5) return;
+    moved=true;
+    el.classList.add('dragging');
+    const root=document.getElementById('overlayRoot');
+    if(!root) return;
+    const rr=root.getBoundingClientRect();
+    placeMusicMini(drag.left+dx-rr.left,drag.top+dy-rr.top);
+  });
+  const endDrag=e=>{
+    if(!drag||e.pointerId!==drag.id) return;
+    drag=null;
+    el.classList.remove('dragging');
+    if(!moved) return;
+    const m=musicState();
+    m.miniPos={x:parseFloat(el.style.left)||12,y:parseFloat(el.style.top)||12};
+    scheduleSave();
+  };
+  el.addEventListener('pointerup',endDrag);
+  el.addEventListener('pointercancel',endDrag);
 }
 function hideMusicMini(){
   const el=$('#musicMini');
@@ -7865,7 +7970,7 @@ function initMusic(){
   const tgNudge=$('#tgNudge');
   if(tgNudge) tgNudge.addEventListener('click',()=>{
     pushMjTogetherComment();
-    togetherNextAt=Date.now()+18000+Math.random()*17000;
+    musicState().nextCommentAt=Date.now()+nextTogetherDelay();
   });
   const tgSend=$('#tgSend');
   if(tgSend) tgSend.addEventListener('click',sendTogetherComment);
@@ -7894,7 +7999,16 @@ function initMusic(){
   });
 
   bindMusicSwipe();
+  bindMiniDrag();
   startTogetherTicker();
+  if(musicState().listen==='together') processTogetherTimers(Date.now());
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible') processTogetherTimers(Date.now());
+  });
+  window.addEventListener('resize',()=>{
+    const el=$('#musicMini');
+    if(el&&!el.hidden) restoreMiniPos();
+  });
 
   const song=currentMusicSong();
   if(song){
