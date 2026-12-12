@@ -7537,16 +7537,16 @@ function playlistSheetBody(){
       '<button class="pl-main" type="button" data-play-song="'+attr(s.id)+'"><b>'+esc(s.title)+'</b><span>'+esc(s.artist||(s.source==='file'?'本地音乐':'网络音频'))+'</span></button>'+
       '<button class="pl-del" type="button" data-del-song="'+attr(s.id)+'" aria-label="移除"><svg class="icon"><use href="#i-x"/></svg></button></div>';
   }).join(''):'<div class="pl-empty">歌单还是空的，先添加一首吧</div>';
-  return '<div class="form-block pl-form"><h4>添加歌曲链接</h4>'+
-      '<input class="text-input" id="plTitle" maxlength="90" placeholder="歌名 - 歌手（可留空）">'+
-      '<input class="text-input" id="plUrl" placeholder="https://example.com/song.mp3">'+
-      '<button class="primary-btn wide" id="plAdd" type="button">添加到歌单</button></div>'+
+  return '<div class="form-block pl-form"><h4>添加歌曲 / 歌单</h4>'+
+      '<input class="text-input" id="plUrl" placeholder="粘贴网易云歌曲或歌单链接…">'+
+      '<input class="text-input" id="plTitle" maxlength="90" placeholder="歌名 - 歌手（仅音频直链需要，可留空）">'+
+      '<button class="primary-btn wide" id="plAdd" type="button">添加</button></div>'+
     '<div>'+rows+'</div>'+
     '<div class="pl-actions">'+
       '<button class="ghost-btn" id="plImportList" type="button">导入歌单文件</button>'+
       '<button class="ghost-btn" id="plImportLocal" type="button">导入本地音乐</button>'+
     '</div>'+
-    '<p class="helper">支持 .m3u / .m3u8 / .txt 歌单：每行「歌名 | 链接」或纯链接。链接需为音频直链（mp3/m4a/ogg/wav）。</p>';
+    '<p class="helper">可直接粘贴网易云歌曲/歌单/专辑链接（如 music.163.com/m/playlist?id=...），也支持 mp3/m4a/ogg/wav 音频直链；或导入 .m3u/.txt 歌单、本机音频。</p>';
 }
 function openPlaylistSheet(){
   openSheet({
@@ -7556,7 +7556,7 @@ function openPlaylistSheet(){
     onMount(sheet){
       const rerender=()=>{ const body=sheet.querySelector('.sheet-body'); if(body) body.innerHTML=playlistSheetBody(); };
       sheet.addEventListener('click',async e=>{
-        if(e.target.closest('#plAdd')){ addSongFromForm(sheet); rerender(); return; }
+        if(e.target.closest('#plAdd')){ await addSongFromForm(sheet); rerender(); return; }
         if(e.target.closest('#plImportList')){ await importPlaylistFile(); rerender(); return; }
         if(e.target.closest('#plImportLocal')){ await importLocalMusic(); rerender(); return; }
         const playBtn=e.target.closest('[data-play-song]');
@@ -7575,26 +7575,40 @@ function openPlaylistSheet(){
           rerender();
         }
       });
-      sheet.addEventListener('keydown',e=>{
+      sheet.addEventListener('keydown',async e=>{
         if(e.key==='Enter'&&(e.target.id==='plUrl'||e.target.id==='plTitle')){
           e.preventDefault();
-          addSongFromForm(sheet);
+          await addSongFromForm(sheet);
           rerender();
         }
       });
     }
   });
 }
-function addSongFromForm(sheet){
+async function addSongFromForm(sheet){
   const urlEl=sheet.querySelector('#plUrl');
   const titleEl=sheet.querySelector('#plTitle');
-  const url=((urlEl&&urlEl.value)||'').trim();
-  if(!/^(https?:|blob:|data:)/i.test(url)){ toast('请填写 http(s) 开头的音频直链'); return; }
+  const raw=((urlEl&&urlEl.value)||'').trim();
+  if(!raw){ toast('先粘贴歌曲或歌单链接'); return false; }
+  const netease=parseNeteaseLink(raw);
+  if(netease){
+    if(netease.error){
+      toast(netease.error==='no-id'?'这是短链接，请先在浏览器打开后复制完整链接':'请粘贴网易云歌曲或歌单链接');
+      return false;
+    }
+    if(urlEl) urlEl.value='';
+    await importNeteaseSongs(netease);
+    return true;
+  }
+  const url=extractFirstUrl(raw)||raw;
+  if(!/^(https?:|blob:|data:)/i.test(url)){ toast('请粘贴网易云歌曲/歌单链接，或音频直链'); return false; }
   let fallback='未命名';
   try{ fallback=decodeURIComponent((url.split('/').pop()||'').split('?')[0]||'未命名'); }catch(err){}
-  const raw=(((titleEl&&titleEl.value)||'').trim())||fallback;
-  const parts=raw.split(' - ');
-  musicState().songs.push({
+  const info=(((titleEl&&titleEl.value)||'').trim())||fallback;
+  const parts=info.split(' - ');
+  const m=musicState();
+  if(m.songs.some(s=>s.url===url)){ toast('这首歌已经在歌单里了'); return false; }
+  m.songs.push({
     id:uid('sg'),
     title:(parts[0]||'未命名').slice(0,90),
     artist:(parts[1]||'').slice(0,60),
@@ -7605,6 +7619,74 @@ function addSongFromForm(sheet){
   paintMusic();
   scheduleSave();
   toast('已添加到歌单');
+  return true;
+}
+const NETEASE_TYPE_LABEL={song:'歌曲',playlist:'歌单',album:'专辑'};
+function extractFirstUrl(text){
+  const m=String(text||'').match(/https?:\/\/[^\s"'<>，。]+/i);
+  return m?m[0]:'';
+}
+function parseNeteaseLink(raw){
+  const text=String(raw||'').trim();
+  const url=extractFirstUrl(text);
+  if(!url) return null;
+  if(!/(music\.163\.com|y\.music\.163\.com|163cn\.tv)/i.test(url)) return null;
+  let type='song';
+  if(/playlist/i.test(url)) type='playlist';
+  else if(/album/i.test(url)) type='album';
+  else if(/song|program/i.test(url)) type='song';
+  const m=url.match(/[?&#]id=(\d+)/);
+  if(!m) return {error:'no-id'};
+  return {type:type,id:m[1]};
+}
+async function fetchNeteaseSongs(type,id){
+  const apis=[
+    'https://api.injahow.cn/meting/?type='+encodeURIComponent(type)+'&id='+encodeURIComponent(id),
+    'https://api.i-meto.com/meting/api?server=netease&type='+encodeURIComponent(type)+'&id='+encodeURIComponent(id)
+  ];
+  for(const api of apis){
+    try{
+      const res=await fetch(api,{cache:'no-store'});
+      if(!res.ok) continue;
+      const data=await res.json();
+      const list=Array.isArray(data)?data:(Array.isArray(data&&data.data)?data.data:[]);
+      const songs=[];
+      list.forEach(item=>{
+        if(!item) return;
+        const url=String(item.url||item.link||'').trim();
+        if(!url) return;
+        const title=String(item.name||item.title||'未命名').trim();
+        const artist=String(item.artist||item.author||'').trim();
+        songs.push({
+          id:uid('sg'),
+          title:(title||'未命名').slice(0,90),
+          artist:artist.slice(0,60),
+          source:'url',url:url,duration:0
+        });
+      });
+      if(songs.length) return songs;
+    }catch(err){}
+  }
+  return [];
+}
+async function importNeteaseSongs(link){
+  const label=NETEASE_TYPE_LABEL[link.type]||'歌曲';
+  toast('正在解析网易云'+label+'…');
+  const songs=await fetchNeteaseSongs(link.type,link.id);
+  if(!songs.length){ toast('解析失败：可能接口繁忙、歌曲有版权限制，或链接不完整'); return 0; }
+  const m=musicState();
+  const seen=new Set(m.songs.map(s=>s.url));
+  let added=0;
+  songs.forEach(song=>{
+    if(seen.has(song.url)) return;
+    seen.add(song.url);
+    m.songs.push(song);
+    added++;
+  });
+  paintMusic();
+  scheduleSave();
+  toast(added?('已添加 '+added+' 首'+label):'这些歌曲已经在歌单里了');
+  return added;
 }
 function parsePlaylistText(text){
   const out=[];
