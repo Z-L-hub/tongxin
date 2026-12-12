@@ -1080,6 +1080,13 @@ input[type="range"]::-moz-range-thumb{
 .manage-group-head .group-del{margin-left:auto;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;color:var(--faint);border:1px solid var(--line);background:var(--soft)}
 .manage-group-head .group-del .icon{width:12px;height:12px}
 .manage-group-head .group-del:active{color:#c0554e;border-color:#eed6d1}
+.bulk-check{width:15px;height:15px;accent-color:var(--accent);flex:none;margin:0}
+.bulk-card{display:flex;align-items:flex-start;gap:8px;cursor:pointer}
+.bulk-card span{flex:1;min-width:0}
+.bulk-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;padding:9px 0 4px;margin-top:6px;background:var(--paper);border-top:1px solid var(--line);z-index:3}
+.bulk-info{flex:1;font-size:9px;color:var(--muted);line-height:1.4}
+.bulk-bar .primary-btn{padding:7px 14px;font-size:11px}
+.bulk-bar .primary-btn:disabled{opacity:.45}
 .manage-cards{display:flex;flex-direction:column;gap:5px}
 .manage-card{
   display:flex;align-items:flex-start;gap:7px;padding:7px 8px;border-radius:7px;
@@ -5605,32 +5612,61 @@ function duplicateCardCount(){
   return dup;
 }
 
+let cardBulkMode=false;
+const cardBulkGroups=new Set();
+const cardBulkCards=new Set();
+function bulkSelectionInfo(){
+  let cards=0;
+  state.cards.items.forEach(i=>{ if(cardBulkGroups.has(i.group)||cardBulkCards.has(i.id)) cards++; });
+  return {cards,groups:cardBulkGroups.size};
+}
+function updateBulkBar(sheet){
+  const info=bulkSelectionInfo();
+  const label=sheet.querySelector('#bulkInfo');
+  const btn=sheet.querySelector('#bulkDeleteBtn');
+  if(label) label.textContent=(info.cards||info.groups)?('已选 '+info.cards+' 张字卡'+(info.groups?'，'+info.groups+' 个分组':'')):'勾选字卡，或勾选整个分组';
+  if(btn) btn.disabled=!(info.cards||info.groups);
+}
 function manageCardsBody(selectedGroup){
   const groups=state.cards.groups;
   const target=groups.some(g=>g.id===selectedGroup)?selectedGroup:groups[0].id;
   const groupOptions=groups.map(g=>'<option value="'+attr(g.id)+'"'+(g.id===target?' selected':'')+'>'+esc(g.name)+'</option>').join('');
   const dupCount=duplicateCardCount();
+  const bulk=cardBulkMode;
   const tags=groups.map(g=>{
     const n=state.cards.items.filter(i=>i.group===g.id).length;
     return '<span class="group-tag">'+esc(g.name)+'<i>'+n+'</i></span>';
   }).join('');
   const lists=groups.map(g=>{
     const items=state.cards.items.filter(i=>i.group===g.id);
-    return '<div class="manage-group"><div class="manage-group-head"><b>'+esc(g.name)+'</b><span>'+items.length+' 条</span>'+
-      '<button class="group-del" type="button" data-del-group="'+attr(g.id)+'" aria-label="删除分组 '+attr(g.name)+'"><svg class="icon"><use href="#i-trash"/></svg></button></div>'+
-      '<div class="manage-cards">'+(items.length?items.map(i=>{
-        if(i.id===cardEditingId){
-          return '<div class="manage-card editing" data-card-id="'+attr(i.id)+'">'+
-            '<input class="text-input" id="cardEditInput" maxlength="500" value="'+attr(i.text)+'" aria-label="编辑字卡内容">'+
-            '<button type="button" data-save-card="'+attr(i.id)+'" aria-label="保存字卡"><svg class="icon"><use href="#i-check"/></svg></button>'+
-            '<button type="button" data-cancel-edit aria-label="取消编辑"><svg class="icon"><use href="#i-x"/></svg></button></div>';
-        }
-        return '<div class="manage-card" data-card-id="'+attr(i.id)+'"><span>'+esc(i.text)+'</span>'+
-          '<button type="button" data-edit-card="'+attr(i.id)+'" aria-label="编辑字卡"><svg class="icon"><use href="#i-pen"/></svg></button>'+
-          '<button type="button" data-del-card="'+attr(i.id)+'" aria-label="删除字卡"><svg class="icon"><use href="#i-x"/></svg></button></div>';
-      }).join(''):'<div class="empty-mini" style="padding:8px">这一组还没有字卡</div>')+'</div></div>';
+    const groupChecked=cardBulkGroups.has(g.id);
+    const head='<div class="manage-group-head">'+
+      (bulk?'<input type="checkbox" class="bulk-check" data-bulk-group="'+attr(g.id)+'"'+(groupChecked?' checked':'')+' aria-label="选择分组 '+attr(g.name)+'">':'')+
+      '<b>'+esc(g.name)+'</b><span>'+items.length+' 条</span>'+
+      (bulk?'':'<button class="group-del" type="button" data-del-group="'+attr(g.id)+'" aria-label="删除分组 '+attr(g.name)+'"><svg class="icon"><use href="#i-trash"/></svg></button>')+'</div>';
+    const cardsHtml=items.length?items.map(i=>{
+      if(bulk){
+        const checked=groupChecked||cardBulkCards.has(i.id);
+        return '<label class="manage-card bulk-card"><input type="checkbox" class="bulk-check" data-bulk-card="'+attr(i.id)+'" data-group="'+attr(g.id)+'"'+(checked?' checked':'')+(groupChecked?' disabled':'')+'><span>'+esc(i.text)+'</span></label>';
+      }
+      if(i.id===cardEditingId){
+        return '<div class="manage-card editing" data-card-id="'+attr(i.id)+'">'+
+          '<input class="text-input" id="cardEditInput" maxlength="500" value="'+attr(i.text)+'" aria-label="编辑字卡内容">'+
+          '<button type="button" data-save-card="'+attr(i.id)+'" aria-label="保存字卡"><svg class="icon"><use href="#i-check"/></svg></button>'+
+          '<button type="button" data-cancel-edit aria-label="取消编辑"><svg class="icon"><use href="#i-x"/></svg></button></div>';
+      }
+      return '<div class="manage-card" data-card-id="'+attr(i.id)+'"><span>'+esc(i.text)+'</span>'+
+        '<button type="button" data-edit-card="'+attr(i.id)+'" aria-label="编辑字卡"><svg class="icon"><use href="#i-pen"/></svg></button>'+
+        '<button type="button" data-del-card="'+attr(i.id)+'" aria-label="删除字卡"><svg class="icon"><use href="#i-x"/></svg></button></div>';
+    }).join(''):'<div class="empty-mini" style="padding:8px">这一组还没有字卡</div>';
+    return '<div class="manage-group">'+head+'<div class="manage-cards">'+cardsHtml+'</div></div>';
   }).join('');
-  return '<div class="form-block"><h4>新增分组</h4><div class="form-inline">'+
+  const bulkBar=bulk?'<div class="bulk-bar"><button class="ghost-btn" id="bulkAllBtn" type="button">全选</button>'+
+    '<span class="bulk-info" id="bulkInfo"></span>'+
+    '<button class="primary-btn danger-btn" id="bulkDeleteBtn" type="button" disabled>删除</button></div>':'';
+  return '<div class="card-manage-actions" style="margin:0 0 10px">'+
+      '<button class="ghost-btn" id="bulkToggleBtn" type="button"><svg class="icon"><use href="#i-check"/></svg>'+(bulk?'完成':'批量删除')+'</button></div>'+
+    '<div class="form-block"><h4>新增分组</h4><div class="form-inline">'+
       '<input class="text-input" id="newGroupInput" maxlength="12" placeholder="例如：晚安、想念、日常">'+
       '<button class="soft-btn" id="addGroupBtn" type="button">新建</button></div>'+
       '<div class="group-add-row">'+tags+'</div></div>'+
@@ -5642,7 +5678,7 @@ function manageCardsBody(selectedGroup){
         '<button class="soft-btn" id="addCardsSubmit" type="button">添加到分组</button>'+
         '<button class="ghost-btn" id="dedupeCardsBtn" type="button">去重'+(dupCount?('（'+dupCount+'）'):'')+'</button>'+
       '</div></div>'+
-    '<div>'+lists+'</div>';
+    '<div>'+lists+'</div>'+bulkBar;
 }
 
 function openCardManager(selectedGroup){
@@ -5700,6 +5736,66 @@ function openCardManager(selectedGroup){
         renderStorageStats();
         openCardManager(selectedGroup);
         toast('已去除 '+removed+' 张重复字卡');
+      });
+      const bulkToggle=$('#bulkToggleBtn',sheet);
+      if(bulkToggle) bulkToggle.addEventListener('click',()=>{
+        cardBulkMode=!cardBulkMode;
+        if(!cardBulkMode){ cardBulkGroups.clear(); cardBulkCards.clear(); }
+        cardEditingId='';
+        openCardManager(selectedGroup);
+      });
+      if(cardBulkMode) updateBulkBar(sheet);
+      sheet.addEventListener('change',e=>{
+        const groupBox=e.target.closest('[data-bulk-group]');
+        if(groupBox){
+          const gid=groupBox.dataset.bulkGroup;
+          if(groupBox.checked) cardBulkGroups.add(gid); else cardBulkGroups.delete(gid);
+          sheet.querySelectorAll('[data-bulk-card][data-group="'+gid+'"]').forEach(cb=>{
+            cb.checked=groupBox.checked;
+            cb.disabled=groupBox.checked;
+          });
+          updateBulkBar(sheet);
+          return;
+        }
+        const cardBox=e.target.closest('[data-bulk-card]');
+        if(cardBox){
+          if(cardBox.checked) cardBulkCards.add(cardBox.dataset.bulkCard);
+          else cardBulkCards.delete(cardBox.dataset.bulkCard);
+          updateBulkBar(sheet);
+        }
+      });
+      const bulkAll=$('#bulkAllBtn',sheet);
+      if(bulkAll) bulkAll.addEventListener('click',()=>{
+        const allSelected=cardBulkGroups.size===state.cards.groups.length;
+        cardBulkGroups.clear();
+        cardBulkCards.clear();
+        if(!allSelected) state.cards.groups.forEach(g=>cardBulkGroups.add(g.id));
+        openCardManager(selectedGroup);
+      });
+      const bulkDelete=$('#bulkDeleteBtn',sheet);
+      if(bulkDelete) bulkDelete.addEventListener('click',async()=>{
+        const info=bulkSelectionInfo();
+        if(!info.cards&&!info.groups){ toast('先勾选要删除的内容'); return; }
+        const remain=state.cards.groups.filter(g=>!cardBulkGroups.has(g.id));
+        if(!remain.length){ toast('至少要保留一个分组'); return; }
+        const ok=await confirmDialog({
+          title:'批量删除？',
+          message:'将删除 '+info.cards+' 张字卡'+(info.groups?'，以及 '+info.groups+' 个分组':'')+'，操作无法撤回。',
+          confirmText:'删除',
+          danger:true
+        });
+        if(!ok) return;
+        state.cards.items=state.cards.items.filter(i=>!cardBulkGroups.has(i.group)&&!cardBulkCards.has(i.id));
+        state.cards.groups=remain;
+        cardBulkGroups.clear();
+        cardBulkCards.clear();
+        cardBulkMode=false;
+        cardEditingId='';
+        scheduleSave();
+        renderContent();
+        renderStorageStats();
+        openCardManager(state.cards.groups[0]?state.cards.groups[0].id:'');
+        toast('已删除所选内容');
       });
       sheet.addEventListener('click',async e=>{
         const edit=e.target.closest('[data-edit-card]');
