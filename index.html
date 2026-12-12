@@ -1789,6 +1789,30 @@ html[data-theme="dark"] .tg-back-stage{background:#232329;border-color:#33333b}
             </div>
             <div class="setting-row">
               <div class="setting-copy">
+                <span class="setting-name">一起听时他的评论</span>
+                <span class="setting-desc">一起听歌时，他会按这个间隔来评论</span>
+              </div>
+              <div class="setting-control">
+                <button class="switch" id="musicAutoSwitch" type="button" role="switch" aria-checked="true" aria-label="一起听时他主动评论"><span class="sr-only">一起听时他主动评论</span></button>
+                <select class="select conditional-row hide" id="musicAutoEvery" aria-label="一起听评论间隔">
+                  <option value="60">1 分钟</option>
+                  <option value="180">3 分钟</option>
+                  <option value="300">5 分钟</option>
+                  <option value="600">10 分钟</option>
+                  <option value="1800">30 分钟</option>
+                  <option value="3600">1 小时</option>
+                  <option value="custom">自定义</option>
+                </select>
+                <input class="number-input conditional-row hide" id="musicAutoValue" type="number" min="1" step="any" inputmode="decimal" aria-label="一起听评论间隔数值">
+                <select class="select conditional-row hide" id="musicAutoUnit" aria-label="一起听评论间隔单位">
+                  <option value="s">秒</option>
+                  <option value="m">分钟</option>
+                  <option value="h">小时</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-copy">
                 <span class="setting-name">已读设置</span>
                 <span class="setting-desc">在他的回复抵达后，显示「已读」</span>
               </div>
@@ -2912,6 +2936,9 @@ function freshState(){
       mini:false,
       miniPos:null,
       nextCommentAt:0,
+      autoEnabled:true,
+      commentEvery:60,
+      commentCustom:false,
       comments:[]
     }
   };
@@ -3153,6 +3180,9 @@ function hydrate(raw){
     miniPos:(srcMusic.miniPos&&Number.isFinite(Number(srcMusic.miniPos.x))&&Number.isFinite(Number(srcMusic.miniPos.y)))
       ?{x:Number(srcMusic.miniPos.x),y:Number(srcMusic.miniPos.y)}:null,
     nextCommentAt:Number(srcMusic.nextCommentAt)||0,
+    autoEnabled:srcMusic.autoEnabled!==false,
+    commentEvery:Math.max(10,Math.min(86400,Number(srcMusic.commentEvery)||60)),
+    commentCustom:srcMusic.commentCustom===true,
     comments:Array.isArray(srcMusic.comments)?srcMusic.comments.filter(c=>c&&c.ts).map(c=>({
       id:String(c.id||uid('mc')),
       from:c.from==='me'?'me':'mj',
@@ -3410,6 +3440,10 @@ function cacheUI(){
   ui.patChanceInput=document.getElementById('patChanceInput');
   ui.autoProactiveSwitch=document.getElementById('autoProactiveSwitch');
   ui.autoProactiveEvery=document.getElementById('autoProactiveEvery');
+  ui.musicAutoSwitch=document.getElementById('musicAutoSwitch');
+  ui.musicAutoEvery=document.getElementById('musicAutoEvery');
+  ui.musicAutoValue=document.getElementById('musicAutoValue');
+  ui.musicAutoUnit=document.getElementById('musicAutoUnit');
   ui.readReceiptSwitch=document.getElementById('readReceiptSwitch');
   ui.autoNotifySwitch=document.getElementById('autoNotifySwitch');
   ui.notifyPermissionBox=document.getElementById('notifyPermissionBox');
@@ -4924,6 +4958,18 @@ function renderSettings(){
   ui.patChanceInput.value=String(state.patCfg.replyChance);
   setSelectValue(ui.autoProactiveEvery,auto.proactiveEvery,' 秒');
   ui.autoProactiveEvery.classList.toggle('hide',!auto.proactive);
+  const musicCfg=musicState();
+  ui.musicAutoSwitch.setAttribute('aria-checked',musicCfg.autoEnabled!==false?'true':'false');
+  const musicPresets=[60,180,300,600,1800,3600];
+  const musicIsPreset=!musicCfg.commentCustom&&musicPresets.includes(musicCfg.commentEvery);
+  ui.musicAutoEvery.value=musicIsPreset?String(musicCfg.commentEvery):'custom';
+  const musicParts=delayPartsFromSeconds(musicCfg.commentEvery);
+  ui.musicAutoValue.value=trimDelayNumber(musicParts.value);
+  ui.musicAutoUnit.value=musicParts.unit;
+  const musicOn=musicCfg.autoEnabled!==false;
+  ui.musicAutoEvery.classList.toggle('hide',!musicOn);
+  ui.musicAutoValue.classList.toggle('hide',!musicOn||musicIsPreset);
+  ui.musicAutoUnit.classList.toggle('hide',!musicOn||musicIsPreset);
   ui.callRejectInput.value=String(state.callCfg.rejectChance);
   ui.callEveryInput.value=String(state.callCfg.proactiveChance);
   syncCallHints();
@@ -6946,6 +6992,51 @@ function wireEvents(){
     renderChat({scroll:'keep'});
     scheduleSave();
   });
+  ui.musicAutoSwitch.addEventListener('click',()=>{
+    const m=musicState();
+    m.autoEnabled=m.autoEnabled===false;
+    m.nextCommentAt=0;
+    ui.musicAutoSwitch.setAttribute('aria-checked',m.autoEnabled?'true':'false');
+    renderSettings();
+    scheduleSave();
+  });
+  ui.musicAutoEvery.addEventListener('change',()=>{
+    const m=musicState();
+    const raw=ui.musicAutoEvery.value;
+    if(raw==='custom'){
+      const parts=delayPartsFromSeconds(m.commentEvery);
+      ui.musicAutoValue.value=trimDelayNumber(parts.value);
+      ui.musicAutoUnit.value=parts.unit;
+      ui.musicAutoValue.classList.remove('hide');
+      ui.musicAutoUnit.classList.remove('hide');
+      m.commentCustom=true;
+      scheduleSave();
+      return;
+    }
+    m.commentEvery=Math.max(10,Math.min(86400,Number(raw)||60));
+    m.commentCustom=false;
+    m.nextCommentAt=0;
+    ui.musicAutoValue.classList.add('hide');
+    ui.musicAutoUnit.classList.add('hide');
+    scheduleSave();
+  });
+  const applyMusicCustom=()=>{
+    const value=parseDelayValue(ui.musicAutoValue.value);
+    if(!Number.isFinite(value)||value<=0){
+      const parts=delayPartsFromSeconds(musicState().commentEvery);
+      ui.musicAutoValue.value=trimDelayNumber(parts.value);
+      return;
+    }
+    const unit=DELAY_UNITS[ui.musicAutoUnit.value]||60;
+    const m=musicState();
+    m.commentEvery=Math.max(10,Math.min(86400,Math.round(value*unit)));
+    m.commentCustom=true;
+    m.nextCommentAt=0;
+    scheduleSave();
+  };
+  ui.musicAutoValue.addEventListener('change',applyMusicCustom);
+  ui.musicAutoValue.addEventListener('blur',applyMusicCustom);
+  ui.musicAutoUnit.addEventListener('change',applyMusicCustom);
   ui.autoNotifySwitch.addEventListener('click',async()=>{
     if(state.auto.notify){
       state.auto.notify=false;
@@ -7473,10 +7564,14 @@ function pushMjTogetherComment(){
   addTogetherComment('mj',kind,text,stickerId);
   if(document.visibilityState==='hidden') pushSystemNotice('同心 · 一起听',text,'chat');
 }
-function nextTogetherDelay(){ return 28000+Math.random()*47000; }
+function nextTogetherDelay(){
+  const every=Math.max(10,Number(musicState().commentEvery)||60);
+  return Math.round(every*1000*(0.85+Math.random()*0.3));
+}
 function processTogetherTimers(now){
   const m=musicState();
   if(m.listen!=='together') return;
+  if(m.autoEnabled===false) return;
   if(!m.nextCommentAt){ m.nextCommentAt=now+nextTogetherDelay(); return; }
   if(now-m.nextCommentAt>24*3600*1000){ m.nextCommentAt=now+nextTogetherDelay(); return; }
   let guard=0;
